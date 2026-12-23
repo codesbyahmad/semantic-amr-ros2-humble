@@ -2,30 +2,47 @@
 
 **A Fault-Tolerant, Sim-to-Real Semantic SLAM and Navigation Stack on ROS 2 Humble**
 
-Final Year Project (FYP) workspace for a differential-drive Autonomous Mobile Robot
-(`mini_bot`) that runs the **same** ROS 2 Humble upper stack in Gazebo Classic 11
-simulation and on a real ESP32 micro-ROS robot:
+Final Year Project (FYP) workspace for a 3-tier matte-black waffle-plate differential-drive
+Autonomous Mobile Robot (`mini_bot`, symmetric low-profile recessed `Ø12 mm` ball transfer
+casters) running the **same** ROS 2 Humble upper stack in Gazebo Classic 11 simulation and
+on an ESP32 micro-ROS robot:
 
 - **Perception / semantic mapping** — YOLOv8 (+ deterministic mock fallback) → ground-plane
   projection → `mini_bot_interfaces/msg/SemanticMap` on `/bot_1/semantic_map`, exported
   atomically to `semantic_map.json`.
 - **Localisation & mapping** — SLAM Toolbox (online async) → `/bot_1/map` and TF `map -> odom`.
-- **Navigation** — Nav2 (controller_server, planner_server, behavior_server, bt_navigator,
-  lifecycle_manager) with DWB + NavFn and a custom BehaviorTree.CPP tree
+- **Navigation** — Nav2 (`controller_server`, `planner_server`, `behavior_server`,
+  `bt_navigator`, `lifecycle_manager`) with DWB + NavFn and a custom BehaviorTree.CPP tree
   (`explore_and_recover.xml`).
-- **Semantic goals** — `resolve_semantic_goal` action server turns "go to the red crate"
-  into a collision-free Nav2 `NavigateToPose` goal via `/bot_1/resolve_semantic_goal`.
+- **Semantic goals** — `resolve_semantic_goal` action server turns "go to the bottle" into a
+  collision-free Nav2 `NavigateToPose` goal via `/bot_1/resolve_semantic_goal`.
 - **Fault tolerance** — `fault_monitor` `rclcpp_lifecycle::LifecycleNode` watchdog on
   `/bot_1/scan` and `/bot_1/odom`, transient-local status on `/bot_1/fault_monitor/status`,
   and automatic `rosbag2` capture of fault windows.
+- **Ground truth** — `gazebo_ros_p3d` publishes `/ground_truth/odom` (`world -> base_footprint`)
+  for Experiment 1 odometry drift evaluation.
+- **CAD & meshes** — Parametric FreeCAD 26.3 3-tier waffle-plate assembly (`cad/`) with 18
+  watertight binary STL meshes (meters 1:1) integrated into `src/mini_bot_description/meshes/`.
 - **Embedded** — ESP32 micro-ROS firmware stub (Wi-Fi UDP or serial transport) publishing
   `/bot_1/odom`, `/bot_1/imu`, `/bot_1/joint_states` and subscribing `/bot_1/cmd_vel`.
 - **Offline analytics** — stdlib-only `scripts/extract_metrics.py` converts bags/CSVs into
   paper-ready tables for the three evaluation experiments.
 
-> **Status:** complete scaffold, statically validated (`python scripts/validate_workspace.py`,
-> 973/973 checks before docs). It has **not yet been compiled or launched on a ROS 2 host** —
-> see [docs/HANDOFF.md](docs/HANDOFF.md) for the exact Ubuntu 22.04 build/run steps and TODOs.
+> **Status:** built and verified live on **Ubuntu 22.04.5 LTS + ROS 2 Humble + Gazebo Classic 11**
+> (**8/8 packages** compiled with `colcon build --symlink-install`, static validator
+> **1186/1186 PASS**, end-to-end `resolve_semantic_goal` → `bottle_1` verified with
+> `STATUS_SUCCEEDED` and **0.584 m** path length, fault-monitor `rosbag2` capture & BT `Spin`
+> recovery verified). Hardware-only ESP32/LiDAR calibration steps remain — see
+> [docs/HANDOFF.md](docs/HANDOFF.md).
+
+## Downloads & Proposal PDF
+
+- **Latest Release (`v1.0.0`) — Full Setup Archive:**
+  [GitHub Release v1.0.0](https://github.com/codesbyahmad/semantic-amr-ros2-humble/releases/tag/v1.0.0)
+  (includes `semantic-amr-ros2-humble-v1.0.0.tar.gz`, SHA-256 checksum, and `PROPOSAL.pdf`)
+- **FYP Proposal (PDF):** [docs/PROPOSAL.pdf](docs/PROPOSAL.pdf) *(7-page formatted PDF with embedded 3-tier CAD renders, architecture diagram, PKR BOM, risk matrix, timeline, and verified status)*
+- **Step-by-step Setup Guide:** [SETUP.md](SETUP.md)
+- **CAD Manifest & Renders:** [cad/CAD_MANIFEST.md](cad/CAD_MANIFEST.md)
 
 ## Team
 
@@ -44,10 +61,11 @@ The University of Lahore (UOL).
 |---|---|
 | OS | Ubuntu 22.04 LTS (Jammy) |
 | ROS 2 | Humble Hawksbill |
-| Simulator | Gazebo Classic 11 + `gazebo_ros2_control` + `ros2_control` |
+| RMW middleware | **CycloneDDS** (`rmw_cyclonedds_cpp`, avoids Fast-DDS `tf_help` stalls) |
+| Simulator | Gazebo Classic 11 + `gazebo_ros2_control` + `ros2_control` + `gazebo_ros_p3d` |
 | Controllers | `joint_state_broadcaster`, `diff_drive_controller` |
-| SLAM | `slam_toolbox` (online async) |
-| Navigation | `nav2_bringup` servers, NavFn planner, DWB controller |
+| SLAM | `slam_toolbox` (online async, remapped to `/bot_1/map`) |
+| Navigation | Nav2 servers, NavFn planner, DWB controller |
 | Behaviour trees | `BehaviorTree.CPP` v3 (Nav2 Humble BT nodes) |
 | Perception | `ultralytics` YOLOv8 (optional at runtime, mock fallback built in) |
 | Embedded | ESP32 + micro-ROS (`micro_ros_arduino`, `humble`) |
@@ -60,37 +78,42 @@ Only ROS 2 Humble / Ubuntu 22.04 compatible APIs are used (no Iron/Jazzy-only AP
 ```text
 semantic-amr-ros2-humble/
 ├── README.md                  ← this file
+├── SETUP.md                   ← isolated Ubuntu 22.04 + CycloneDDS setup guide
 ├── .gitignore
+├── cad/                       ← FreeCAD 26.3 3-tier waffle-plate CAD, STEP, STLs, renders, CAD_MANIFEST.md
 ├── docs/
-│   ├── PROPOSAL.md            ← FYP proposal (scope, architecture, BOM & budget in PKR, timeline)
+│   ├── PROPOSAL.pdf           ← formatted 7-page FYP Proposal PDF (with CAD renders)
+│   ├── PROPOSAL.md            ← FYP proposal source
 │   ├── PAPER_OUTLINE.md       ← IEEE two-column conference paper outline (LaTeX-ready)
 │   ├── TEAM_ROLES.md          ← ownership matrix + Git branch conventions
-│   └── HANDOFF.md             ← every file, install/build/run commands, TODO(AGY) for Antigravity
+│   └── HANDOFF.md             ← complete inventory, verified commands, PASS/FAIL tables, TODO(AGY)
 ├── firmware/
 │   └── esp32_micro_ros/       ← ESP32 micro-ROS firmware stub (main.cpp + README.md)
 ├── scripts/
+│   ├── setup_workspace.sh     ← one-command isolated Ubuntu 22.04 + CycloneDDS installer/builder
 │   ├── extract_metrics.py     ← stdlib-only bag/CSV → paper metrics tables
 │   └── validate_workspace.py  ← static validation (XML/Xacro/YAML/AST/topology/docs)
 └── src/                       ← 8 ROS 2 packages
     ├── mini_bot_interfaces/   ← ament_cmake: SemanticObject, SemanticMap, GetSemanticObject, ResolveSemanticGoal
-    ├── mini_bot_description/  ← ament_cmake: URDF/Xacro, gazebo_plugins.xacro, ros2_control.xacro
+    ├── mini_bot_description/  ← ament_cmake: URDF/Xacro, 18 STL meshes, gazebo_plugins.xacro (incl. p3d), ros2_control.xacro
     ├── mini_bot_control/      ← ament_cmake: diff_drive_controller.yaml, control.launch.py, odom_tf_broadcaster.py
     ├── mini_bot_slam/         ← ament_python: slam_toolbox_online_async.yaml, frontier_explorer
     ├── mini_bot_perception/   ← ament_python: semantic_mapper (YOLOv8 + mock fallback)
     ├── mini_bot_nav/          ← ament_python: nav2_params.yaml, semantic_goal_server
-    ├── mini_bot_bt/           ← ament_cmake: fault_monitor_node (C++ lifecycle), explore_and_recover.xml
+    ├── mini_bot_bt/           ← ament_cmake: explore_and_recover.xml, fault_monitor_node (lifecycle + rosbag2)
     └── mini_bot_bringup/      ← ament_cmake: sim.launch.py, real.launch.py, arena.world, view_bot.rviz
 ```
 
-## Topic & TF contract (namespace `/bot_1`)
+## Topic, service & action contract
 
-| Interface | Name | Type |
+| Kind | Name | Type |
 |---|---|---|
-| Topic | `/bot_1/scan` | `sensor_msgs/msg/LaserScan` |
-| Topic | `/bot_1/odom` | `nav_msgs/msg/Odometry` |
-| Topic | `/bot_1/imu` | `sensor_msgs/msg/Imu` |
+| Topic | `/bot_1/scan` | `sensor_msgs/msg/LaserScan` (`laser_frame`) |
+| Topic | `/bot_1/odom` | `nav_msgs/msg/Odometry` (`odom -> base_footprint`) |
+| Topic | `/ground_truth/odom` | `nav_msgs/msg/Odometry` (`world -> base_footprint`, `gazebo_ros_p3d`) |
+| Topic | `/bot_1/imu` | `sensor_msgs/msg/Imu` (`imu_link`) |
 | Topic | `/bot_1/cmd_vel` | `geometry_msgs/msg/Twist` |
-| Topic | `/bot_1/camera/image_raw` | `sensor_msgs/msg/Image` |
+| Topic | `/bot_1/camera/image_raw` | `sensor_msgs/msg/Image` (`camera_optical_frame`) |
 | Topic | `/bot_1/camera/camera_info` | `sensor_msgs/msg/CameraInfo` |
 | Topic | `/bot_1/joint_states` | `sensor_msgs/msg/JointState` |
 | Topic | `/bot_1/map` | `nav_msgs/msg/OccupancyGrid` |
@@ -104,28 +127,40 @@ semantic-amr-ros2-humble/
 | Action | `/bot_1/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` (Nav2) |
 
 Frame tree: `map → odom → base_footprint → base_link → {left_wheel_link, right_wheel_link,
-caster_link, imu_link, laser_frame, camera_link → camera_optical_frame}`.
+caster_link, front_caster_link, imu_link, laser_frame, camera_link → camera_optical_frame}`.
 Driven joints: `left_wheel_joint`, `right_wheel_joint` (radius 0.04 m, separation 0.21 m).
 
-## Quick start (Ubuntu 22.04 + ROS 2 Humble)
+## Full setup flow (Ubuntu 22.04 + ROS 2 Humble + CycloneDDS)
+
+### Option 1 — Download release archive + automated script (recommended)
 
 ```bash
-# 1. Source ROS 2 Humble
+mkdir -p ~/semantic_amr_ws
+tar -xzf semantic-amr-ros2-humble-v1.0.0.tar.gz -C ~/semantic_amr_ws
+cd ~/semantic_amr_ws
+./scripts/setup_workspace.sh
+```
+
+### Option 2 — Clone & isolated manual build
+
+```bash
+git clone https://github.com/codesbyahmad/semantic-amr-ros2-humble.git ~/semantic_amr_ws
+cd ~/semantic_amr_ws
+
+# Isolated ROS 2 Humble sourcing (prevents leakage from other workspaces)
+unset AMENT_PREFIX_PATH CMAKE_PREFIX_PATH COLCON_PREFIX_PATH PYTHONPATH
 source /opt/ros/humble/setup.bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 
-# 2. Install dependencies (see docs/HANDOFF.md for the apt package list)
 rosdep install --from-paths src --ignore-src -r -y
-
-# 3. Build
 colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
 source install/setup.bash
 
-# 4. Simulation (Gazebo Classic 11 + full stack + RViz2)
-ros2 launch mini_bot_bringup sim.launch.py
-ros2 launch mini_bot_bringup sim.launch.py gui:=false rviz:=false explore:=true
+# Simulation (Gazebo Classic 11 + full stack + RViz2)
+ros2 launch mini_bot_bringup sim.launch.py use_sim:=true
+ros2 launch mini_bot_bringup sim.launch.py use_sim:=true gui:=false rviz:=false
 
-# 5. Real robot (ESP32 micro-ROS; add micro_ros_agent:=true to start the agent)
-ros2 launch mini_bot_bringup real.launch.py
+# Real robot (ESP32 micro-ROS; add micro_ros_agent:=true to start the agent)
 ros2 launch mini_bot_bringup real.launch.py micro_ros_agent:=true \
     micro_ros_transport:=udp4 micro_ros_port:=8888
 ```
@@ -134,10 +169,12 @@ Send a semantic goal once the stack is up:
 
 ```bash
 ros2 action send_goal /bot_1/resolve_semantic_goal \
-  mini_bot_interfaces/action/ResolveSemanticGoal "{query: 'red crate'}"
+  mini_bot_interfaces/action/ResolveSemanticGoal \
+  "{query: 'go to the bottle', label: 'bottle', min_confidence: 0.3, nearest_to_robot: true}" \
+  --feedback
 ```
 
-## Metrics & validation (no ROS 2 needed for the validator)
+## Metrics & validation
 
 ```bash
 # Static validation of XML/Xacro/YAML/Python/launch/BT/firmware/docs
@@ -154,14 +191,14 @@ python3 scripts/extract_metrics.py --experiment embedded_profile \
 
 ## Documentation
 
-- [docs/PROPOSAL.md](docs/PROPOSAL.md) — title, team roster, abstract, problem statement,
-  objectives, scope, architecture diagram, methodology, hardware BOM & budget in PKR,
-  risk mitigation, 20–24 week timeline.
+- [docs/PROPOSAL.pdf](docs/PROPOSAL.pdf) — formatted 7-page FYP proposal PDF (primary deliverable).
+- [docs/PROPOSAL.md](docs/PROPOSAL.md) — editable proposal source.
+- [SETUP.md](SETUP.md) — complete Ubuntu 22.04 + CycloneDDS setup & troubleshooting guide.
 - [docs/PAPER_OUTLINE.md](docs/PAPER_OUTLINE.md) — IEEE two-column conference paper outline
   with the three experiments (sim-to-real parity, fault-recovery ablation, embedded profiling).
 - [docs/TEAM_ROLES.md](docs/TEAM_ROLES.md) — module ownership table and Git branch conventions.
-- [docs/HANDOFF.md](docs/HANDOFF.md) — complete file inventory, install/build/launch commands,
-  and TODOs for Antigravity (AGY).
+- [docs/HANDOFF.md](docs/HANDOFF.md) — complete file inventory, verified commands, PASS/FAIL
+  tables, CAD/mesh integration summary, and remaining hardware-only TODOs.
 
 ## Git
 

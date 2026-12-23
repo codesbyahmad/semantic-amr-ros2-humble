@@ -23,11 +23,13 @@ Every file currently tracked/committed in the repository (56 files):
 | File | Purpose |
 |---|---|
 | `.gitignore` | Ignores `build/`, `install/`, `log/`, `__pycache__/`, `*.bag`, `*.db3`, `*.mcap`, `.vscode/`, `.DS_Store`, runtime artifacts (`semantic_map.json`, `bags/`, `fault_bags/`, `metrics_output/`). |
-| `README.md` | Workspace overview, team, stack, topic/TF contract, quick start, docs links. |
+| `README.md` | Workspace overview, release download & PDF links, stack, topic/TF contract, setup flow. |
+| `SETUP.md` | Isolated Ubuntu 22.04 + ROS 2 Humble + CycloneDDS setup & troubleshooting guide. |
 
 ### Documentation (`docs/`)
 | File | Purpose |
 |---|---|
+| `docs/PROPOSAL.pdf` | Formatted 7-page FYP proposal PDF with embedded 3-tier CAD renders & verified status. |
 | `docs/PROPOSAL.md` | FYP proposal: title, roster, abstract, problem statement, objectives, scope, architecture diagram, methodology, hardware BOM & budget (PKR), risk mitigation, 20–24 week timeline. |
 | `docs/PAPER_OUTLINE.md` | IEEE two-column conference paper outline (LaTeX-ready) with Experiments 1–3 (sim-to-real parity, fault-recovery ablation, embedded Wi-Fi DDS profiling), tables/figures, reproducibility checklist. |
 | `docs/TEAM_ROLES.md` | Module ownership table for all three members, shared contract rules, Git branch conventions (`main`, `feat/sim`, `feat/perception`, `feat/firmware`). |
@@ -42,6 +44,7 @@ Every file currently tracked/committed in the repository (56 files):
 ### Scripts (`scripts/`)
 | File | Purpose |
 |---|---|
+| `scripts/setup_workspace.sh` | One-command isolated Ubuntu 22.04 + CycloneDDS dependency installer & colcon builder. |
 | `scripts/extract_metrics.py` | Standard-library-only bag/CSV metrics extractor for `sim_to_real`, `fault_ablation`, `embedded_profile`; writes `per_run.csv`, `summary.csv`, `summary.md`. |
 | `scripts/validate_workspace.py` | Static validator (PyYAML + stdlib): layout, package.xml/CMake/setup.py, XML/Xacro geometry, YAML contract, Python AST (3.10), BT vs. Nav2 plugins, firmware API/constants, launch topology/conditions/remaps, metrics script hygiene, documentation contract. |
 

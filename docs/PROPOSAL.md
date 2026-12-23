@@ -134,6 +134,8 @@ student-level solutions typically address only one of these:
 
 Key design rules:
 
+- **Middleware reliability:** CycloneDDS (`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`) is recommended
+  to avoid intermittent Fast-DDS `tf_help` lookup stalls under heavy SLAM + Nav2 load.
 - **One namespace, one contract:** every node runs in `/bot_1`; sim and real launch files expose
   identical topics (`/bot_1/scan`, `/bot_1/odom`, `/bot_1/imu`, `/bot_1/cmd_vel`, ...).
 - **Isolated TF:** every TF participant remaps `/tf → /bot_1/tf` and `/tf_static → /bot_1/tf_static`.
@@ -148,10 +150,16 @@ Key design rules:
 1. **Requirements & interface freeze (Weeks 1–3).** Define the topic/TF contract, frames
    (`map → odom → base_footprint → base_link → ...`), message definitions
    (`SemanticObject`, `SemanticMap`, `GetSemanticObject`, `ResolveSemanticGoal`) and the
-   workspace layout. Freeze geometry: wheel radius 0.04 m, track width 0.21 m, base height
-   0.075 m, laser at (0.04, 0, 0.05), camera at (0.115, 0, 0.045) in `base_link`.
+   workspace layout. Freeze 3-tier matte-black waffle-plate chassis (180 × 176 × 4 mm plates,
+   8 brushed-silver hex standoffs, symmetric front/rear low-profile recessed Ø12 mm ball
+   transfer casters at `x = ±0.070 m`, `z = -0.069 m`): wheel radius 0.04 m, track width
+   0.21 m, `base_link` z = 0.075 m, `laser_frame` at `(0.015, 0, 0.091)` (world `z = 0.166 m`,
+   clear 360° scan plane), `camera_link` at `(0.079, 0, 0.043)` (world `z = 0.118 m`),
+   and `imu_link` at `(0, 0, 0.045)` (world `z = 0.120 m`).
 2. **Simulation model (Weeks 3–6).** Author `mini_bot.urdf.xacro`, `gazebo_plugins.xacro`
-   (ray LiDAR, IMU, camera) and `ros2_control.xacro`; build `arena.world` with walls and
+   (ray LiDAR, IMU with `imu_link` frame, camera, `gazebo_ros_p3d` `/ground_truth/odom`)
+   and `ros2_control.xacro`, backed by FreeCAD 26.3 parametric CAD & 18 watertight binary STL
+   meshes (`cad/` → `src/mini_bot_description/meshes/`); build `arena.world` with walls and
    labelled props (crate, cylinder, partition, pedestal); tune `diff_drive_controller`.
 3. **SLAM & navigation (Weeks 5–10).** Configure SLAM Toolbox online-async; configure Nav2
    (DWB + NavFn, costmaps referencing `/bot_1/scan` and frames `map`/`odom`/`base_footprint`);
@@ -262,3 +270,16 @@ The LiDAR is the dominant cost, so three funding scenarios are presented.
 M3 (Week 10) Nav2 + BT recovery in sim · M4 (Week 12) semantic goals in sim ·
 M5 (Week 14) fault monitor + bag capture · M6 (Week 18) real robot bring-up complete ·
 M7 (Week 22) all three experiments complete · M8 (Week 24) paper & dissertation submitted.
+
+## Current Verified Status (December 2026)
+
+| Milestone | Status | Measured Evidence |
+| --- | --- | --- |
+| Isolated ROS 2 Humble build | **PASS** | `colcon build --symlink-install`: **8/8 packages**, 0 failures; `validate_workspace.py`: **1186/1186** |
+| 3-tier waffle-plate CAD & meshes | **PASS** | 20 `.FCStd` parts, `.step` (45,684 ents), 18/18 watertight binary STLs (m), ground contact `0.000 mm` |
+| Gazebo + RViz2 + TF + `/ground_truth/odom` | **PASS** | Level IMU (`imu_link`, `rpy ≈ 0.00°`), LiDAR `360/360` finite (`0.89–3.89 m`), `gazebo_ros_p3d` active |
+| SLAM Toolbox + Nav2 + `semantic_mapper` | **PASS** | `/bot_1/map` live (`6.00×5.00 m`); `semantic_map.json` + `/bot_1/get_semantic_object` verified |
+| End-to-end `resolve_semantic_goal` | **PASS** | `bottle_1` → Nav2 `NavigateToPose` reached target (`STATUS_SUCCEEDED`, `0.584 m` path length) |
+| Fault monitor + BT recovery + `rosbag2` | **PASS** | `scan_timeout` → `bag_triggered=True` → `recovered`; `blocking_box` → costmap clears + `Spin` recovery |
+| Offline analytics (`extract_metrics.py`) | **PASS** | Parsed `.db3` bags into `per_run.csv`, `summary.csv`, `summary.md` |
+| Hardware-only bring-up (pending) | Next | ESP32 micro-ROS flash/calibration (`TODO(hw)`), physical 2D LiDAR, YOLOv8 weights |
