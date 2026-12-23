@@ -566,7 +566,7 @@ Each item is intentionally small and verifiable.
   `B2_full`; confirm `fault_monitor` emits `state: "fault"` → `"recovered"`, triggers
   `ros2 bag record` into `fault_bags/` (check `bag_triggered`), and that
   `extract_metrics.py --experiment fault_ablation` parses the status transitions.
-- **TODO(AGY-07) — Ground-truth odometry for Experiment 1.** Add a ground-truth odometry
+- **TODO(AGY-07) [DONE] — Ground-truth odometry for Experiment 1.** Add a ground-truth odometry
   source in simulation publishing `nav_msgs/msg/Odometry` on `/ground_truth/odom` (e.g. a
   `libgazebo_ros_p3d.so` plugin in `gazebo_plugins.xacro` or a small helper node) and include
   it in `bags/`. This populates `odom_drift_rms_m`, `odom_drift_final_m` and
@@ -745,3 +745,58 @@ python3 scripts/extract_metrics.py --experiment sim_to_real --bag ~/semantic_amr
 - Connect physical 2D LiDAR and camera, launch `ros2 launch mini_bot_bringup real.launch.py micro_ros_agent:=true micro_ros_transport:=udp4`.
 - Install `ultralytics` + `yolov8n.pt` (optional GPU/host) to switch `semantic_mapper` from `mock` to `yolov8`.
 - Add `/ground_truth/odom` (`libgazebo_ros_p3d.so`) and run full multi-trial Experiments 1–3 for `docs/PAPER_OUTLINE.md`.
+
+---
+
+## 13. 3-tier waffle-plate CAD, Gazebo meshes & `/ground_truth/odom` upgrade
+
+Generated in one pass with FreeCAD 26.3 (`cad/scripts/build_waffle_amr.py`) and integrated
+into `mini_bot_description` + `gazebo_plugins.xacro`:
+
+- **CAD package (`cad/`):**
+  - `cad/parts/*.FCStd` (20 parametric parts)
+  - `cad/mini_bot_assembly.FCStd`, `cad/mini_bot_assembly.step` (45,444 entities)
+  - `cad/meshes/*.stl` (18/18 binary, watertight `solid=True`, meters 1:1)
+  - `cad/renders/mini_bot_{isometric,side,exploded}.png`
+  - `cad/verification/geometry_report.json`, `cad/CAD_MANIFEST.md`
+- **Geometry checks:** `all_solids_valid=True`, `ground_contacts_mm=0.000` on all 4 contacts
+  (left/right wheels & symmetric front/rear casters), `overlaps_mm3={}`, clear 360° LiDAR
+  scan plane at `Z = 166 mm` (`lidar_blockers=[]`).
+- **Integrated ROS 2 link meshes (copied from `cad/meshes/`):**
+- `src/mini_bot_description/meshes/base_link_battery.stl`
+- `src/mini_bot_description/meshes/base_link_led_green.stl`
+- `src/mini_bot_description/meshes/base_link_led_red.stl`
+- `src/mini_bot_description/meshes/base_link_metal.stl`
+- `src/mini_bot_description/meshes/base_link_pcb_black.stl`
+- `src/mini_bot_description/meshes/base_link_pcb_red.stl`
+- `src/mini_bot_description/meshes/base_link_plates.stl`
+- `src/mini_bot_description/meshes/camera.stl`
+- `src/mini_bot_description/meshes/camera_visor.stl`
+- `src/mini_bot_description/meshes/caster.stl`
+- `src/mini_bot_description/meshes/front_caster.stl`
+- `src/mini_bot_description/meshes/imu.stl`
+- `src/mini_bot_description/meshes/left_wheel.stl`
+- `src/mini_bot_description/meshes/left_wheel_hub.stl`
+- `src/mini_bot_description/meshes/lidar.stl`
+- `src/mini_bot_description/meshes/lidar_band.stl`
+- `src/mini_bot_description/meshes/right_wheel.stl`
+- `src/mini_bot_description/meshes/right_wheel_hub.stl`
+- **Ground-truth odometry (`TODO(AGY-07)`):** `libgazebo_ros_p3d.so` added to
+  `src/mini_bot_description/urdf/gazebo_plugins.xacro` publishing `/ground_truth/odom`
+  (`world → base_footprint`, 50 Hz) for Experiment 1 drift benchmarking.
+- **CycloneDDS (eliminates intermittent Fast-DDS `tf_help` stall):**
+  ```bash
+  sudo apt install -y ros-humble-rmw-cyclonedds-cpp
+  export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+  ```
+
+### Upgrade PASS / FAIL table
+
+| Check | Result | Detail |
+| --- | --- | --- |
+| FreeCAD 3-tier waffle AMR build | **PASS** | 20 parts, assembly FCStd, STEP (45,444 ents), 3 PNG renders, `CAD_MANIFEST.md`. |
+| CAD geometry checks | **PASS** | `all_solids_valid=True`, `ground=0.000 mm`, `overlaps={}`, `lidar_blockers=[]`. |
+| Binary STL exports (meters 1:1) | **PASS** | 18/18 watertight solid STLs installed under `src/mini_bot_description/meshes/`. |
+| `colcon build` (3 pkgs) + `check_urdf` | **PASS** | `mini_bot_description`, `mini_bot_perception`, `mini_bot_bringup` built in 12.8 s; URDF valid. |
+| Gazebo mesh spawn & sensor smoke check | **PASS** | Clean spawn (0 mesh errors), IMU `imu_link` `rpy=(-0.00, 0.00, -0.00) deg`, LiDAR `360/360` finite (`0.89–3.89 m`). |
+| `/ground_truth/odom` (`gazebo_ros_p3d`) | **PASS** | 167 msgs (`frame='world'`, `child='base_footprint'`, `xyz=(0.000,0.000,-0.000)`). |

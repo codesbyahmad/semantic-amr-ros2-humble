@@ -99,7 +99,7 @@ class SemanticMapper(Node):
         #   base_footprint -> base_link      (z = 0.075)
         #   base_link      -> camera_link    (x = 0.115, z = 0.045)
         #   camera_link    -> camera_optical (rpy = -pi/2 0 -pi/2)
-        self.declare_parameter('camera_mount_xyz', [0.115, 0.0, 0.12])
+        self.declare_parameter('camera_mount_xyz', [0.079, 0.0, 0.118])
         self.declare_parameter('camera_mount_rpy', [-math.pi / 2.0, 0.0, -math.pi / 2.0])
 
         # Defaults until the first CameraInfo message arrives (60 deg HFOV).

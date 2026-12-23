@@ -1,0 +1,142 @@
+{
+  "generated_utc": "2026-12-23T15:52:48Z",
+  "freecad_version": "26.3.0",
+  "all_solids_valid": true,
+  "invalid_solids": [],
+  "ground_contacts_mm": {
+    "left_wheel_min_z_mm": -0.0,
+    "right_wheel_min_z_mm": -0.0,
+    "rear_caster_min_z_mm": 0.0,
+    "front_caster_min_z_mm": 0.0
+  },
+  "ground_contact_pass": true,
+  "lidar_scan_plane_z_mm": 166.0,
+  "lidar_blockers": [],
+  "lidar_clearance_pass": true,
+  "overlaps_mm3": {},
+  "overlaps_pass": true,
+  "overall_bbox_mm": {
+    "x": [
+      -90.0,
+      91.0
+    ],
+    "y": [
+      -119.7,
+      119.7
+    ],
+    "z": [
+      -0.0,
+      184.0
+    ]
+  },
+  "meshes": {
+    "base_link_plates.stl": {
+      "triangles": 16116,
+      "bytes": 805884,
+      "is_solid_mesh": true,
+      "points": 7624
+    },
+    "base_link_metal.stl": {
+      "triangles": 2972,
+      "bytes": 148684,
+      "is_solid_mesh": true,
+      "points": 1536
+    },
+    "base_link_battery.stl": {
+      "triangles": 604,
+      "bytes": 30284,
+      "is_solid_mesh": true,
+      "points": 304
+    },
+    "base_link_pcb_red.stl": {
+      "triangles": 12,
+      "bytes": 684,
+      "is_solid_mesh": true,
+      "points": 8
+    },
+    "base_link_pcb_black.stl": {
+      "triangles": 620,
+      "bytes": 31084,
+      "is_solid_mesh": true,
+      "points": 312
+    },
+    "base_link_led_green.stl": {
+      "triangles": 608,
+      "bytes": 30484,
+      "is_solid_mesh": true,
+      "points": 306
+    },
+    "base_link_led_red.stl": {
+      "triangles": 608,
+      "bytes": 30484,
+      "is_solid_mesh": true,
+      "points": 306
+    },
+    "left_wheel.stl": {
+      "triangles": 1564,
+      "bytes": 78284,
+      "is_solid_mesh": true,
+      "points": 772
+    },
+    "left_wheel_hub.stl": {
+      "triangles": 140,
+      "bytes": 7084,
+      "is_solid_mesh": true,
+      "points": 72
+    },
+    "right_wheel.stl": {
+      "triangles": 1564,
+      "bytes": 78284,
+      "is_solid_mesh": true,
+      "points": 772
+    },
+    "right_wheel_hub.stl": {
+      "triangles": 140,
+      "bytes": 7084,
+      "is_solid_mesh": true,
+      "points": 72
+    },
+    "caster.stl": {
+      "triangles": 646,
+      "bytes": 32384,
+      "is_solid_mesh": true,
+      "points": 325
+    },
+    "front_caster.stl": {
+      "triangles": 646,
+      "bytes": 32384,
+      "is_solid_mesh": true,
+      "points": 325
+    },
+    "imu.stl": {
+      "triangles": 28,
+      "bytes": 1484,
+      "is_solid_mesh": true,
+      "points": 16
+    },
+    "camera.stl": {
+      "triangles": 164,
+      "bytes": 8284,
+      "is_solid_mesh": true,
+      "points": 84
+    },
+    "camera_visor.stl": {
+      "triangles": 444,
+      "bytes": 22284,
+      "is_solid_mesh": true,
+      "points": 224
+    },
+    "lidar.stl": {
+      "triangles": 638,
+      "bytes": 31984,
+      "is_solid_mesh": true,
+      "points": 323
+    },
+    "lidar_band.stl": {
+      "triangles": 140,
+      "bytes": 7084,
+      "is_solid_mesh": true,
+      "points": 72
+    }
+  }
+}

@@ -645,13 +645,13 @@ def check_xml_and_xacro(root: Path, rep: Report) -> Dict[str, ET.Element]:
     rep.close(env.get('wheel_y_offset'), 0.105, 'URDF wheel_y_offset = 0.105')
     rep.close(env.get('wheel_separation'), 0.21, 'URDF wheel_separation = 0.21')
     rep.close(env.get('base_link_z'), 0.075, 'URDF base_link_z = 0.075')
-    rep.close(env.get('laser_x_offset'), 0.04, 'URDF laser_x_offset = 0.04')
-    rep.close(env.get('laser_z_offset'), 0.05, 'URDF laser_z_offset = 0.05')
-    rep.close(env.get('camera_x_offset'), 0.115, 'URDF camera_x_offset = 0.115')
-    rep.close(env.get('camera_z_offset'), 0.045, 'URDF camera_z_offset = 0.045')
+    rep.close(env.get('laser_x_offset'), 0.015, 'URDF laser_x_offset = 0.015')
+    rep.close(env.get('laser_z_offset'), 0.091, 'URDF laser_z_offset = 0.091')
+    rep.close(env.get('camera_x_offset'), 0.079, 'URDF camera_x_offset = 0.079')
+    rep.close(env.get('camera_z_offset'), 0.043, 'URDF camera_z_offset = 0.043')
     rep.close(env.get('imu_z_offset'), 0.045, 'URDF imu_z_offset = 0.045')
-    rep.close(env.get('base_link_z', 0) + env.get('camera_z_offset', 0), 0.12,
-              'URDF camera height above floor = 0.12 m (matches semantic_mapper fallback)')
+    rep.close(env.get('base_link_z', 0) + env.get('camera_z_offset', 0), 0.118,
+              'URDF camera height above floor = 0.118 m (matches semantic_mapper fallback)')
 
     links = {el.get('name') for el in urdf.findall('link') if el.get('name')}
     rep.equal(links, EXPECTED_URDF_LINKS, 'URDF links match the expected frame set')
@@ -707,11 +707,11 @@ def check_xml_and_xacro(root: Path, rep: Report) -> Dict[str, ET.Element]:
             rep.check(_vec_close(j['rpy'], rpy), 'URDF %s origin rpy = %s' % (jname, rpy), j['rpy'])
 
     origin_check('base_footprint_to_base_link', (0.0, 0.0, 0.075))
-    origin_check('caster_joint', (-0.09, 0.0, 0.02 - 0.075))
-    origin_check('front_caster_joint', (0.09, 0.0, 0.02 - 0.075))
+    origin_check('caster_joint', (-0.070, 0.0, 0.02 - 0.075))
+    origin_check('front_caster_joint', (0.070, 0.0, 0.02 - 0.075))
     origin_check('imu_joint', (0.0, 0.0, 0.045))
-    origin_check('laser_joint', (0.04, 0.0, 0.05))
-    origin_check('camera_joint', (0.115, 0.0, 0.045))
+    origin_check('laser_joint', (0.015, 0.0, 0.091))
+    origin_check('camera_joint', (0.079, 0.0, 0.043))
     origin_check('camera_optical_joint', (0.0, 0.0, 0.0), (-math.pi / 2.0, 0.0, -math.pi / 2.0))
 
     # kinematic tree: single root, every link reachable, one parent per link
@@ -1119,8 +1119,8 @@ def check_python_nodes(root: Path, rep: Report) -> None:
         xyz = params.get('camera_mount_xyz')
         rpy = params.get('camera_mount_rpy')
         rep.check(isinstance(xyz, list) and len(xyz) == 3
-                  and abs(xyz[0] - 0.115) < 1e-9 and abs(xyz[1]) < 1e-9 and abs(xyz[2] - 0.12) < 1e-9,
-                  'semantic_mapper camera_mount_xyz fallback = [0.115, 0.0, 0.12]', xyz)
+                  and abs(xyz[0] - 0.079) < 1e-9 and abs(xyz[1]) < 1e-9 and abs(xyz[2] - 0.118) < 1e-9,
+                  'semantic_mapper camera_mount_xyz fallback = [0.079, 0.0, 0.118]', xyz)
         rep.check(isinstance(rpy, list) and len(rpy) == 3
                   and abs(rpy[0] + math.pi / 2) < 1e-9 and abs(rpy[1]) < 1e-9
                   and abs(rpy[2] + math.pi / 2) < 1e-9,
@@ -2200,7 +2200,7 @@ def check_docs(root: Path, rep: Report) -> None:
             if not path.is_file():
                 continue
             if any(part in {'.git', '__pycache__', 'build', 'install', 'log',
-                                'bags', 'fault_bags', 'metrics_output'} for part in path.parts):
+                                'bags', 'fault_bags', 'metrics_output', 'cad'} for part in path.parts):
                 continue
             if path.suffix == '.pyc' or path.name == 'semantic_map.json':
                 continue

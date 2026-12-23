@@ -138,5 +138,17 @@
       </sensor>
     </gazebo>
 
+
+    <gazebo>
+      <plugin filename="libgazebo_ros_p3d.so" name="gazebo_ros_p3d">
+        <ros>
+          <remapping>odom:=/ground_truth/odom</remapping>
+        </ros>
+        <body_name>base_footprint</body_name>
+        <frame_name>world</frame_name>
+        <update_rate>50.0</update_rate>
+        <gaussian_noise>0.0</gaussian_noise>
+      </plugin>
+    </gazebo>
   </xacro:macro>
 </robot>
