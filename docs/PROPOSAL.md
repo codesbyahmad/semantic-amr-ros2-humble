@@ -99,37 +99,40 @@ student-level solutions typically address only one of these:
 ## Architecture Diagram
 
 ```text
-                                 ┌─────────────────────────── Laptop / ROS 2 Humble (Ubuntu 22.04) ────────────────────────────┐
-                                 │                                                                                             │
-  Gazebo Classic 11 (sim)        │  /bot_1/scan   /bot_1/odom     /bot_1/imu   /bot_1/camera/image_raw + camera_info           │
-  ┌────────────────────────┐     │       ▲             ▲               ▲                 │                                     │
-  │ arena.world            │     │       │             │               │                 ▼                                     │
-  │ mini_bot (URDF)        │     │  ┌────┴─────┐ ┌─────┴──────┐ ┌──────┴──────┐ ┌─────────────────┐   ┌─────────────────────┐  │
-  │ LiDAR / IMU / camera   │     │  │ SLAM     │ │ fault_     │ │ robot_state │ │ semantic_mapper │   │ /bot_1/semantic_map │  │
-  │ ros2_control plugins   ├─────┼─▶│ Toolbox  │ │ monitor    │ │ publisher   │ │ YOLOv8 / mock   ├──▶│ + semantic_map.json │  │
-  └────────────────────────┘     │  │ (async)  │ │ (lifecycle │ │ + odom_tf   │ │ ground proj.    │   │ (transient local)   │  │
-              ▲                  │  └────┬─────┘ │ watchdog)  │ └──────┬──────┘ └─────────────────┘   └──────────┬──────────┘  │
-              │ /bot_1/cmd_vel   │       │       └─────┬──────┘        │ /bot_1/tf, /bot_1/tf_static             │             │
-  ┌───────────┴────────────┐     │       ▼             ▼                                                         │             │
-  │ diff_drive_controller  │     │  /bot_1/map   /bot_1/fault_monitor/status                                     ▼             │
-  │ + joint_state_bcast    │     │       │             │ (triggers rosbag2 fault_bags/*)  ┌──────────────────────┴──────────┐  │
-  │ topic_tools relay      │     │       ▼             ▼                                  │ semantic_goal_server            │  │
-  └────────────────────────┘     │  ┌────┴─────────────┴──────────────┐                   │ /bot_1/resolve_semantic_goal    │  │
-                                 │  │ Nav2: planner_server (NavFn)    │  NavigateToPose   └─────────────┬───────────────────┘  │
-                                 │  │ controller_server (DWB)         │◀────────────────────────────────┘                      │
-                                 │  │ behavior_server, bt_navigator   │◀─ frontier_explorer (explore:=true)                    │
-                                 │  │ BT: explore_and_recover.xml     │◀─ lifecycle_manager_navigation                         │
-                                 │  └───────────────┬─────────────────┘   (autostart, bond_timeout: 0.0)                       │
-                                 │                  │                                                                          │
-                                 │                  ▼                                                                          │
-                                 │  RViz2 (view_bot.rviz)    scripts/extract_metrics.py ◀── bags (.db3) / CSV                  │
-                                 └─────────────────────────────────────────────────────────────────────────────────────────────┘
-                                                        ▲  Wi-Fi DDS (udp4 :8888) or USB-UART serial (115200 baud)
-                                 ┌──────────────────────┴──────────────────────────────────────────────────────────────────────┐
-                                 │ ESP32 micro-ROS firmware (firmware/esp32_micro_ros/main.cpp), namespace /bot_1              │
-                                 │ publishes /bot_1/odom, /bot_1/imu, /bot_1/joint_states; subscribes /bot_1/cmd_vel           │
-                                 │ TB6612FNG + TT motors + quadrature encoders, MPU6050 (I2C), USB camera on host              │
-                                 └─────────────────────────────────────────────────────────────────────────────────────────────┘
+                               ┌───────────────────── Laptop / ROS 2 Humble (Ubuntu 22.04, RMW: CycloneDDS) ─────────────────────┐
+                               │                                                                                                 │
+                               │  Topic bus: /bot_1/scan | /bot_1/odom | /bot_1/imu | /bot_1/joint_states | /bot_1/camera/*      │
+ Gazebo Classic 11 (sim)     ┌─┼▶──────┬─────────────┬───────────────┬──────────────────┬──────────────────────────────────────  │
+ ┌────────────────────────┐  │ │   scan│       scan+odom       joint_│ states    image  │                                        │
+ │ arena.world            │  │ │       ▼             ▼               ▼                  ▼                                        │
+ │ mini_bot (URDF / STL)  ├──┘ │  ┌────┴─────┐ ┌─────┴──────┐ ┌──────┴──────┐  ┌────────┴────────┐    ┌───────────────────────┐  │
+ │ LiDAR / IMU / camera   │    │  │ SLAM     │ │ fault_     │ │ robot_state │  │ semantic_mapper │    │ /bot_1/semantic_map   │  │
+ │ ros2_control + p3d     │    │  │ Toolbox  │ │ monitor    │ │ publisher   │  │ YOLOv8 / mock   ├───▶│ + semantic_map.json   │  │
+ └───────────┴────────────┘    │  │ (async)  │ │ (lifecycle │ │ + odom_tf   │  │ ground proj.    │    │ (transient local)     │  │
+             ▲                 │  └────┬─────┘ │ watchdog)  │ └──────┬──────┘  └─────────────────┘    └───────────┬───────────┘  │
+             │ wheel vel cmds  │       │       └─────┬──────┘        │                                            │              │
+             │ (ros2_control)  │       ▼             ▼               └─ /bot_1/tf, /bot_1/tf_static               │              │
+             │                 │  /bot_1/map   /bot_1/fault_monitor/status                                        ▼              │
+ ┌───────────┴────────────┐    │       │       (triggers rosbag2 fault_bags/*)             ┌──────────────────────┴───────────┐  │
+ │ diff_drive_controller  │cmd │       ▼                                                   │ semantic_goal_server             │  │
+ │ + joint_state_bcast    │vel │  ┌────┴────────────────────────────┐                      │ /bot_1/resolve_semantic_goal     │  │
+ │ topic_tools relay      ┤◀───┼──┤ Nav2: planner_server (NavFn)    │   NavigateToPose     └─────────────┬────────────────────┘  │
+ └────────────────────────┘    │  │ controller_server (DWB)         │◀───────────────────────────────────┘                       │
+                               │  │ behavior_server, bt_navigator   │◀─ frontier_explorer (explore:=true)                        │
+                               │  │ BT: explore_and_recover.xml     │◀─ lifecycle_manager_navigation                             │
+                               │  └───────────────┬─────────────────┘   (autostart, bond_timeout: 0.0; + fault_monitor)          │
+                               │                  │                                                                              │
+                               │                  ▼                                                                              │
+                               │  RViz2 (view_bot.rviz: map/scan/cam/TF)   scripts/extract_metrics.py ◀── bags (.db3) / CSV      │
+                               │                                                                                                 │
+                               └─────────────────────┬───────────────────────────────────────────────────────────────────────────┘
+                                                     ▲▼  Wi-Fi DDS (udp4 :8888) or USB-UART serial (115200 baud)
+                                                     ││
+                               ┌─────────────────────┴┴──────────────────────────────────────────────────────────────────────────┐
+                               │ ESP32 micro-ROS firmware (firmware/esp32_micro_ros/main.cpp), namespace /bot_1                  │
+                               │ publishes /bot_1/odom, /bot_1/imu, /bot_1/joint_states; subscribes /bot_1/cmd_vel               │
+                               │ TB6612FNG + TT motors + quadrature encoders, MPU6050 (I2C), 2S 18650; USB camera on host        │
+                               └─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Key design rules:
@@ -177,13 +180,12 @@ Key design rules:
 6. **Embedded micro-ROS (Weeks 8–16).** Implement ESP32 firmware (quadrature encoder ISRs,
    velocity EMA + PI feed-forward motor control, MPU6050 over I2C, micro-ROS session
    management with ping/reconnect/sync, Twist timeout safety stop, Wi-Fi and serial transports).
-7. **Hardware bring-up (Weeks 12–18).** Assemble the base bot, wire TB6612FNG/encoders/
-   MPU6050, calibrate counts-per-revolution and track width, verify `/bot_1/odom` vs. ground
+7. **Hardware bring-up (Weeks 12–18).** Assemble the base bot, wire TB6612FNG/encoders/MPU6050, calibrate counts-per-revolution and track width, verify `/bot_1/odom` vs. ground
    truth, tune controller gains.
 8. **Evaluation (Weeks 14–22).** Run the three experiments:
    - **Experiment A — Sim-to-real parity benchmark:** same mission set in Gazebo and on the
      real bot; record success rate, path length, goal latency and odometry drift (against
-     `ground_truth/odom` in sim and measured/tape ground truth in real runs) using
+     `/ground_truth/odom` in sim and measured/tape ground truth in real runs) using
      `extract_metrics.py --experiment sim_to_real`.
    - **Experiment B — Fault-recovery ablation:** injected scan/odometry dropouts with and
      without lifecycle management + BehaviorTree.CPP recovery + `rosbag2` capture; record
@@ -223,12 +225,19 @@ The LiDAR is the dominant cost, so three funding scenarios are presented.
 | Mount, USB-UART adapter, cabling | 1 set | 2,000 – 5,000 | 2,000 – 5,000 |
 | **LiDAR add-on total** | | | **31,000 – 50,000** |
 
+
+> **CAD vs. electrical BOM note:** The 3-tier FreeCAD assembly models conservative
+> `L298N` driver and `3S 18650` battery mechanical envelopes plus a stereo-bar-style
+> monocular RGB housing (single `/bot_1/camera/image_raw` stream, `640×480 @ 15 Hz`) for
+> clearance checks. The target electrical BOM and ESP32 firmware specify `TB6612FNG` +
+> `2S 18650` (7.4 V).
+
 ### Budget summary
 
 | Scenario | Total (PKR) | Per member (3-way split) |
 |---|---:|---:|
 | **Gazebo-only** (no physical robot; simulation + firmware on existing ESP32) | **Rs. 0** | Rs. 0 |
-| **Base bot** (ESP32 micro-ROS, encoders, IMU, camera; LiDAR simulated only) | **8,000 – 11,500** | 2,667 – 3,834 |
+| **Base bot** (ESP32 micro-ROS, encoders, IMU, camera; LiDAR simulated only) | **8,000 – 11,500** | 2,667 – 3,833 |
 | **Full robot with new LiDAR** (base bot + LiDAR add-on) | **39,000 – 61,500** | **13,000 – 20,500** |
 
 - If a member already owns a laptop/webcam or the department lends an RPLIDAR, the out-of-pocket
@@ -241,14 +250,14 @@ The LiDAR is the dominant cost, so three funding scenarios are presented.
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| LiDAR cost exceeds budget | High | High | Start in Gazebo-only scenario (Rs. 0); lender/used RPLIDAR; base bot tested with simulated scan injected via `/bot_1/scan` topics. |
+| LiDAR cost exceeds budget | High | High | Start in Gazebo-only scenario (Rs. 0); lender/used RPLIDAR; base bot tested with simulated scan injected via `/bot_1/scan` topic. |
 | ESP32 Wi-Fi DDS latency/jitter | Medium | Medium | Fallback to USB serial transport (`micro_ros_agent serial --dev /dev/ttyUSB0 -b 115200`); firmware supports both via `USE_WIFI_TRANSPORT`; Experiment C quantifies latency. |
 | micro-ROS / ROS 2 version mismatch | Medium | High | Pin `micro_ros_arduino` `humble` branch; no Iron/Jazzy APIs; static validator enforces Humble API usage (e.g. no `rclc_timer_init_default2`). |
-| Encoder noise / odometry drift | High | Medium | Quadrature lookup-table ISR, EMA filtering, calibration checklist (11 PPR × 48 gear × 4 = 2112 counts/rev), SLAM Toolbox map→odom correction, drift metrics in Experiment A. |
+| Encoder noise / odometry drift | High | Medium | Quadrature lookup-table ISR, EMA filtering, calibration checklist (11 PPR × 48 gear × 4 = 2,112 counts/rev), SLAM Toolbox map→odom correction, drift metrics in Experiment A. |
 | YOLOv8 unavailable/slow on lab laptops | Medium | Medium | `semantic_mapper` mock fallback (deterministic detections) keeps the stack demonstrable; YOLOv8 is optional and degrades gracefully. |
 | TF conflicts between sim and real | Medium | High | All TF remapped under `/bot_1/tf` and `/bot_1/tf_static`; `tf_frame_prefix_enable: false`; validated by `scripts/validate_workspace.py`. |
 | Fault monitor blocks lifecycle bring-up | Low | High | `bond_timeout: 0.0`; fault monitor is a proper lifecycle node; startup grace period avoids false positives during boot. |
-| Bag recordings fill disk | Medium | Medium | `bag_duration_sec` bounded (15 s), `bag_min_interval_sec` (30 s), bags gitignored (`fault_bags/`). |
+| Bag recordings fill disk | Medium | Medium | `bag_duration_sec` bounded (15 s), `bag_min_interval_sec` (30 s cooldown), bags gitignored (`fault_bags/`). |
 | Team member unavailability | Medium | Medium | Module ownership and Git branches (`feat/sim`, `feat/perception`, `feat/firmware`) isolate work; integration on `main` only by pull request. |
 | Data loss / lost code | Low | High | Git repository on GitHub remote, atomic JSON writes, every artifact reproducible from launch files and scripts. |
 
@@ -262,9 +271,9 @@ The LiDAR is the dominant cost, so three funding scenarios are presented.
 | 4. Semantic perception & mapping | 6–12 | `semantic_mapper`, YOLOv8 + mock, ground projection, JSON export, `semantic_goal_server` | Ahetsam | Semantic goals reachable in sim |
 | 5. Fault tolerance | 9–14 | `fault_monitor_node` lifecycle, timeouts, status JSON, automatic `rosbag2` capture | Ahmad (lead), Ahetsam | Fault injection recovery demo, fault bags |
 | 6. ESP32 micro-ROS firmware | 8–16 | Encoder ISRs, motor control, MPU6050, micro-ROS session & reconnect, serial/Wi-Fi transports | Wassam | Flashed firmware, topic bench tests |
-| 7. Hardware bring-up | 12–18 | Chassis assembly, wiring, calibration, real.launch.py validation, odometry tuning | Wassam (lead), Ahmad | Driving real bot with `/bot_1/odom`, `/bot_1/cmd_vel` |
+| 7. Hardware bring-up | 12–18 | Chassis assembly, wiring, calibration, `real.launch.py` validation, odometry tuning | Wassam (lead), Ahmad | Driving real bot with `/bot_1/odom`, `/bot_1/cmd_vel` |
 | 8. Evaluation experiments | 14–22 | Exp A sim-to-real parity, Exp B fault-recovery ablation, Exp C embedded profiling; metrics extraction | Ahetsam (lead), all | `metrics_output/per_run.csv`, `summary.csv`, `summary.md`, plots |
-| 9. Paper & dissertation | 18–24 | IEEE paper per `docs/PAPER_OUTLINE.md`, FYP report, demo video, viva preparation | all | IEEE paper draft, final report, demo |
+| 9. Paper & dissertation | 18–24 | IEEE paper per `docs/PAPER_OUTLINE.md`, FYP report, demo video, viva preparation | All | IEEE paper draft, final report, demo |
 
 **Milestones:** M1 (Week 3) interface freeze & repo scaffold · M2 (Week 6) sim robot drives ·
 M3 (Week 10) Nav2 + BT recovery in sim · M4 (Week 12) semantic goals in sim ·
@@ -275,11 +284,13 @@ M7 (Week 22) all three experiments complete · M8 (Week 24) paper & dissertation
 
 | Milestone | Status | Measured Evidence |
 | --- | --- | --- |
-| Isolated ROS 2 Humble build | **PASS** | `colcon build --symlink-install`: **8/8 packages**, 0 failures; `validate_workspace.py`: **1186/1186** |
+| Isolated ROS 2 Humble build | **PASS** | `colcon build --symlink-install`: **8/8 packages**, 0 failures; `validate_workspace.py`: **1186/1186** (Ubuntu 22.04) / **1149/1149** (Windows) |
 | 3-tier waffle-plate CAD & meshes | **PASS** | 20 `.FCStd` parts, `.step` (45,684 ents), 18/18 watertight binary STLs (m), ground contact `0.000 mm` |
 | Gazebo + RViz2 + TF + `/ground_truth/odom` | **PASS** | Level IMU (`imu_link`, `rpy ≈ 0.00°`), LiDAR `360/360` finite (`0.89–3.89 m`), `gazebo_ros_p3d` active |
 | SLAM Toolbox + Nav2 + `semantic_mapper` | **PASS** | `/bot_1/map` live (`6.00×5.00 m`); `semantic_map.json` + `/bot_1/get_semantic_object` verified |
 | End-to-end `resolve_semantic_goal` | **PASS** | `bottle_1` → Nav2 `NavigateToPose` reached target (`STATUS_SUCCEEDED`, `0.584 m` path length) |
-| Fault monitor + BT recovery + `rosbag2` | **PASS** | `scan_timeout` → `bag_triggered=True` → `recovered`; `blocking_box` → costmap clears + `Spin` recovery |
+| Fault monitor + BT recovery + `rosbag2` | **PASS** | `scan_timeout` → `bag_triggered=True` → `recovered` (1,174 msgs); `blocking_box` → costmap clears (×2) + `Spin` recovery (10,967 msgs) |
 | Offline analytics (`extract_metrics.py`) | **PASS** | Parsed `.db3` bags into `per_run.csv`, `summary.csv`, `summary.md` |
+| Quick-mode launchers (`v1.0.3`) | **PASS** | `scripts/env_shortcuts.sh` + 8 wrappers + `scripts/windows_shortcuts.ps1` + `open_cad.bat` verified |
+| Quick-mode launchers (`v1.0.3`) | **PASS** | `scripts/env_shortcuts.sh` + 8 wrappers + `scripts/windows_shortcuts.ps1` + `open_cad.bat` verified |
 | Hardware-only bring-up (pending) | Next | ESP32 micro-ROS flash/calibration (`TODO(hw)`), physical 2D LiDAR, YOLOv8 weights |

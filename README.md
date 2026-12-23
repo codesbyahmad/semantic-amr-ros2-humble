@@ -37,9 +37,9 @@ on an ESP32 micro-ROS robot:
 
 ## Downloads & Proposal PDF
 
-- **Latest Release (`v1.0.2`) — Full Setup Archive:**
-  [GitHub Release v1.0.2](https://github.com/codesbyahmad/semantic-amr-ros2-humble/releases/tag/v1.0.2)
-  (includes `semantic-amr-ros2-humble-v1.0.2.tar.gz`, SHA-256 checksum, and `PROPOSAL.pdf`)
+- **Latest Release (`v1.0.3`) — Full Setup Archive:**
+  [GitHub Release v1.0.3](https://github.com/codesbyahmad/semantic-amr-ros2-humble/releases/tag/v1.0.3)
+  (includes `semantic-amr-ros2-humble-v1.0.3.tar.gz`, SHA-256 checksum, and `PROPOSAL.pdf`)
 - **FYP Proposal (PDF):** [docs/PROPOSAL.pdf](docs/PROPOSAL.pdf) *(7-page formatted PDF with embedded 3-tier CAD renders, architecture diagram, PKR BOM, risk matrix, timeline, and verified status)*
 - **Step-by-step Setup Guide:** [SETUP.md](SETUP.md)
 - **CAD Manifest & Renders:** [cad/CAD_MANIFEST.md](cad/CAD_MANIFEST.md)
@@ -140,7 +140,7 @@ Driven joints: `left_wheel_joint`, `right_wheel_joint` (radius 0.04 m, separatio
 
 ```bash
 mkdir -p ~/semantic_amr_ws
-tar -xzf semantic-amr-ros2-humble-v1.0.2.tar.gz -C ~/semantic_amr_ws
+tar -xzf semantic-amr-ros2-humble-v1.0.3.tar.gz -C ~/semantic_amr_ws
 cd ~/semantic_amr_ws
 ./scripts/setup_workspace.sh
 ```
