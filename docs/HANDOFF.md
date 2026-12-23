@@ -616,7 +616,7 @@ Each item is intentionally small and verifiable.
 |---|---|
 | Namespace | `/bot_1` |
 | TF topics | `/bot_1/tf`, `/bot_1/tf_static` (remapped from `/tf`, `/tf_static`) |
-| Frames | `map`, `odom`, `base_footprint`, `base_link`, `left_wheel_link`, `right_wheel_link`, `caster_link`, `imu_link`, `laser_frame`, `camera_link`, `camera_optical_frame` |
+| Frames | `map`, `odom`, `base_footprint`, `base_link`, `left_wheel_link`, `right_wheel_link`, `caster_link`, `front_caster_link`, `imu_link`, `laser_frame`, `camera_link`, `camera_optical_frame` |
 | Driven joints | `left_wheel_joint`, `right_wheel_joint` |
 | Geometry | wheel radius 0.04 m, separation 0.21 m, `base_link` z 0.075 m, laser (0.04, 0, 0.05), camera (0.115, 0, 0.045), imu (0, 0, 0.045), `camera_optical_joint` rpy (-pi/2, 0, -pi/2) |
 | Controller | `diff_drive_controller` 0.35 m/s, 1.2 rad/s, 0.5 s cmd timeout, 100 Hz, `use_stamped_vel: false` |
@@ -760,8 +760,10 @@ into `mini_bot_description` + `gazebo_plugins.xacro`:
   - `cad/renders/mini_bot_{isometric,side,exploded}.png`
   - `cad/verification/geometry_report.json`, `cad/CAD_MANIFEST.md`
 - **Geometry checks:** `all_solids_valid=True`, `ground_contacts_mm=0.000` on all 4 contacts
-  (left/right wheels & symmetric front/rear casters), `overlaps_mm3={}`, clear 360° LiDAR
-  scan plane at `Z = 166 mm` (`lidar_blockers=[]`).
+  (left/right wheels & symmetric front/rear low-profile recessed `Ø12 mm` ball transfer casters,
+  `R = 0.006 m`, `z = -0.069 m`, peeking `4.0 mm` below tapered flanged steel cups tucked flat
+  against `plate_lower` — replacing the earlier oversized `Ø40 mm` ball casters),
+  `overlaps_mm3={}`, clear 360° LiDAR scan plane at `Z = 166 mm` (`lidar_blockers=[]`).
 - **Integrated ROS 2 link meshes (copied from `cad/meshes/`):**
 - `src/mini_bot_description/meshes/base_link_battery.stl`
 - `src/mini_bot_description/meshes/base_link_led_green.stl`
@@ -784,6 +786,10 @@ into `mini_bot_description` + `gazebo_plugins.xacro`:
 - **Ground-truth odometry (`TODO(AGY-07)`):** `libgazebo_ros_p3d.so` added to
   `src/mini_bot_description/urdf/gazebo_plugins.xacro` publishing `/ground_truth/odom`
   (`world → base_footprint`, 50 Hz) for Experiment 1 drift benchmarking.
+- **Ubuntu sync after pulling this update:**
+  ```bash
+  cd ~/semantic_amr_ws && git pull origin main && colcon build --symlink-install --packages-select mini_bot_description
+  ```
 - **CycloneDDS (eliminates intermittent Fast-DDS `tf_help` stall):**
   ```bash
   sudo apt install -y ros-humble-rmw-cyclonedds-cpp

@@ -83,7 +83,7 @@ student-level solutions typically address only one of these:
 
 - ROS 2 Humble on Ubuntu 22.04; Gazebo Classic 11 simulation (`arena.world`).
 - Single robot `mini_bot` in namespace `/bot_1`; differential drive with two driven wheels and
-  a caster; 2D LiDAR, IMU, USB camera.
+  symmetric front/rear low-profile recessed Ø12 mm ball transfer casters; 2D LiDAR, IMU, USB camera.
 - Semantic mapping for a fixed set of detectable object classes/colours; semantic goal
   resolution by label or free-text query; optional frontier exploration.
 - Fault monitoring of LiDAR and odometry liveness; lifecycle-controlled startup/shutdown;
@@ -202,7 +202,7 @@ The LiDAR is the dominant cost, so three funding scenarios are presented.
 | TB6612FNG dual motor driver | 1 | 500 – 800 | 500 – 800 |
 | 2S 18650 Li-ion pack + charger + holder | 1 | 1,300 – 1,800 | 1,300 – 1,800 |
 | Buck converter, power switch, fuse | 1 set | 450 – 700 | 450 – 700 |
-| Chassis, standoffs, caster wheel | 1 set | 1,100 – 1,600 | 1,100 – 1,600 |
+| 3-tier waffle-plate chassis, 8 standoffs, 2× low-profile Ø12 mm ball transfer casters | 1 set | 1,100 – 1,600 | 1,100 – 1,600 |
 | Jumper wires, connectors, heatshrink | 1 set | 400 – 650 | 400 – 650 |
 | USB webcam (720p) | 1 | 1,000 – 1,500 | 1,000 – 1,500 |
 | **Base bot total** | | | **8,000 – 11,500** |

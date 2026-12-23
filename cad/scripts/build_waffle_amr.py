@@ -768,7 +768,7 @@ Generated in one pass with FreeCAD `{report['freecad_version']}` (`build_waffle_
   - Middle plate: `Z = 97.0..101.0 mm`
   - Upper plate: `Z = 137.0..141.0 mm`
 - **Wheel track / radius:** `0.210 m` (`Y = ±0.105 m`), `R = 0.040 m`, width `0.025 m`
-- **Casters (×2 symmetric):** low-profile recessed ball transfers (`Ø12 mm`, `R = 0.006 m`) in flanged steel cups with slim drop stems tucked flat against `plate_lower` (`Z = 53 mm`) at `X = ±0.070 m`, bottom tangent flush at `Z = 0.000 m`
+- **Casters (×2 symmetric):** low-profile recessed ball transfers (`Ø12 mm`, `R = 0.006 m`) in tapered flanged steel cups tucked flat against `plate_lower` (`Z = 53 mm`) at `X = ±0.070 m`, peeking `4.0 mm` below the rolled cup lip with bottom tangent flush at `Z = 0.000 m` (replaces oversized `Ø40 mm` ball casters)
 - **Overall bounding box (mm):** `X {report['overall_bbox_mm']['x']}`, `Y {report['overall_bbox_mm']['y']}`, `Z {report['overall_bbox_mm']['z']}`
 - **Standoffs:** 8× brushed-silver M3 hex (`8 mm` AF, 4× 40 mm lower + 4× 36 mm upper) at `(±74, ±72)` mm + 4× M3 socket-cap screws
 
