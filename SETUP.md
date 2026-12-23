@@ -11,7 +11,7 @@ ROS 2 Humble + Gazebo Classic 11** using **CycloneDDS** (`rmw_cyclonedds_cpp`).
 ```bash
 # From a release archive:
 mkdir -p ~/semantic_amr_ws
-tar -xzf semantic-amr-ros2-humble-v1.0.1.tar.gz -C ~/semantic_amr_ws
+tar -xzf semantic-amr-ros2-humble-v1.0.2.tar.gz -C ~/semantic_amr_ws
 cd ~/semantic_amr_ws
 ./scripts/setup_workspace.sh
 
@@ -125,6 +125,6 @@ pip3 install --user ultralytics
 
 - **`Transform data too old when converting from map to odom`:** ensure
   `export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp` is set in every terminal.
-- **No `/bot_1/map` in RViz2:** pull the latest `main`/`v1.0.1` (remaps `slam_toolbox` `/map` → `/bot_1/map`).
+- **No `/bot_1/map` in RViz2:** pull the latest `main`/`v1.0.2` (remaps `slam_toolbox` `/map` → `/bot_1/map`).
 - **Stale meshes after pulling CAD updates:** run
   `colcon build --symlink-install --packages-select mini_bot_description`.

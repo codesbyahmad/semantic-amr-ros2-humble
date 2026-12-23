@@ -37,9 +37,9 @@ on an ESP32 micro-ROS robot:
 
 ## Downloads & Proposal PDF
 
-- **Latest Release (`v1.0.1`) — Full Setup Archive:**
-  [GitHub Release v1.0.1](https://github.com/codesbyahmad/semantic-amr-ros2-humble/releases/tag/v1.0.1)
-  (includes `semantic-amr-ros2-humble-v1.0.1.tar.gz`, SHA-256 checksum, and `PROPOSAL.pdf`)
+- **Latest Release (`v1.0.2`) — Full Setup Archive:**
+  [GitHub Release v1.0.2](https://github.com/codesbyahmad/semantic-amr-ros2-humble/releases/tag/v1.0.2)
+  (includes `semantic-amr-ros2-humble-v1.0.2.tar.gz`, SHA-256 checksum, and `PROPOSAL.pdf`)
 - **FYP Proposal (PDF):** [docs/PROPOSAL.pdf](docs/PROPOSAL.pdf) *(7-page formatted PDF with embedded 3-tier CAD renders, architecture diagram, PKR BOM, risk matrix, timeline, and verified status)*
 - **Step-by-step Setup Guide:** [SETUP.md](SETUP.md)
 - **CAD Manifest & Renders:** [cad/CAD_MANIFEST.md](cad/CAD_MANIFEST.md)
@@ -52,7 +52,7 @@ on an ESP32 micro-ROS robot:
 | Ahetsam Umer | 70177744 | Perception (YOLOv8), Semantic Mapping & Benchmarking |
 | Wassam Zaid | 70177917 | Embedded micro-ROS (ESP32), Sensors & Hardware Bringup |
 
-**Program:** BS Robotics & Artificial Intelligence (BSRAI), Section B,
+**Program:** BS Robotics & Artificial Intelligence (BSRAI), Section C,
 The University of Lahore (UOL).
 
 ## Target platform
@@ -140,7 +140,7 @@ Driven joints: `left_wheel_joint`, `right_wheel_joint` (radius 0.04 m, separatio
 
 ```bash
 mkdir -p ~/semantic_amr_ws
-tar -xzf semantic-amr-ros2-humble-v1.0.1.tar.gz -C ~/semantic_amr_ws
+tar -xzf semantic-amr-ros2-humble-v1.0.2.tar.gz -C ~/semantic_amr_ws
 cd ~/semantic_amr_ws
 ./scripts/setup_workspace.sh
 ```

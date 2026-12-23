@@ -13,7 +13,7 @@
 | 3 | Wassam Zaid | 70177917 | Embedded micro-ROS (ESP32), Sensors & Hardware Bringup |
 
 **Program:** BS Robotics & Artificial Intelligence (BSRAI)
-**Section:** Section B
+**Section:** Section C
 **Department / University:** The University of Lahore (UOL)
 
 ---
@@ -99,37 +99,37 @@ student-level solutions typically address only one of these:
 ## Architecture Diagram
 
 ```text
-                                ┌──────────────────────────── Laptop / ROS 2 Humble (Ubuntu 22.04) ───────────────────────────┐
-                                │                                                                                              │
-  Gazebo Classic 11 (sim)       │   /bot_1/scan   /bot_1/odom   /bot_1/imu   /bot_1/camera/image_raw + camera_info              │
-  ┌──────────────────────┐      │        ▲            ▲              ▲                     │                                    │
-  │ arena.world          │      │        │            │              │                     ▼                                    │
-  │ mini_bot (URDF)      │      │   ┌────┴─────┐ ┌────┴─────┐  ┌─────┴──────┐     ┌───────────────────┐   ┌───────────────────┐  │
-  │ LiDAR / IMU / camera │──────┼──▶│ SLAM     │ │ fault_   │  │ robot_state│     │ semantic_mapper   │──▶│ /bot_1/semantic_map│ │
-  │ ros2_control plugins │      │   │ Toolbox  │ │ monitor  │  │ publisher  │     │ YOLOv8 / mock     │   │ + semantic_map.json│ │
-  └──────────▲───────────┘      │   │ (async)  │ │(lifecycle│  │ + odom_tf  │     └─────────┬─────────┘   └─────────┬─────────┘ │
-             │ /bot_1/cmd_vel   │   └────┬─────┘ │ watchdog)│  └─────┬──────┘               │                       │           │
-  ┌──────────┴───────────┐      │        │       └────┬─────┘        │ /bot_1/tf, /bot_1/tf_static                   │           │
-  │ diff_drive_controller│      │        ▼            ▼              ▼                                               ▼           │
-  │ + joint_state_bcast  │      │   /bot_1/map   /bot_1/fault_monitor/status                 ┌──────────────────────────────┐   │
-  │ topic_tools relay    │      │        │            │  (triggers rosbag2 fault_bags/*)    │ semantic_goal_server         │   │
-  └──────────────────────┘      │        ▼            ▼                                      │ /bot_1/resolve_semantic_goal │   │
-                                │   ┌──────────────────────────────┐   NavigateToPose        └──────────────┬───────────────┘   │
-                                │   │ Nav2: planner_server (NavFn) │◀───────────────────────────────────────┘                 │
-                                │   │ controller_server (DWB)      │◀── frontier_explorer (optional, explore:=true)             │
-                                │   │ behavior_server, bt_navigator│                                                            │
-                                │   │ BT: explore_and_recover.xml  │◀── lifecycle_manager_navigation (autostart, bond_timeout 0) │
-                                │   └──────────────────────────────┘                                                            │
-                                │                 │                                                                            │
-                                │                 ▼                                                                            │
-                                │   RViz2 (view_bot.rviz)   scripts/extract_metrics.py  ◀── bags (sqlite3 .db3) / CSV logs    │
-                                └──────────────────────────────────────────────────────────────────────────────────────────────┘
-                                                         ▲  Wi-Fi DDS (udp4 :8888) or USB-UART serial (115200 baud)
-                                ┌────────────────────────┴─────────────────────────────────────────────────────────────────────┐
-                                │ ESP32 micro-ROS firmware (firmware/esp32_micro_ros/main.cpp), namespace /bot_1            │
-                                │ publishes /bot_1/odom, /bot_1/imu, /bot_1/joint_states; subscribes /bot_1/cmd_vel          │
-                                │ TB6612FNG + TT motors + quadrature encoders, MPU6050 (I2C), USB camera on host             │
-                                └───────────────────────────────────────────────────────────────────────────────────────────┘
+                                 ┌─────────────────────────── Laptop / ROS 2 Humble (Ubuntu 22.04) ────────────────────────────┐
+                                 │                                                                                             │
+  Gazebo Classic 11 (sim)        │  /bot_1/scan   /bot_1/odom     /bot_1/imu   /bot_1/camera/image_raw + camera_info           │
+  ┌────────────────────────┐     │       ▲             ▲               ▲                 │                                     │
+  │ arena.world            │     │       │             │               │                 ▼                                     │
+  │ mini_bot (URDF)        │     │  ┌────┴─────┐ ┌─────┴──────┐ ┌──────┴──────┐ ┌─────────────────┐   ┌─────────────────────┐  │
+  │ LiDAR / IMU / camera   │     │  │ SLAM     │ │ fault_     │ │ robot_state │ │ semantic_mapper │   │ /bot_1/semantic_map │  │
+  │ ros2_control plugins   ├─────┼─▶│ Toolbox  │ │ monitor    │ │ publisher   │ │ YOLOv8 / mock   ├──▶│ + semantic_map.json │  │
+  └────────────────────────┘     │  │ (async)  │ │ (lifecycle │ │ + odom_tf   │ │ ground proj.    │   │ (transient local)   │  │
+              ▲                  │  └────┬─────┘ │ watchdog)  │ └──────┬──────┘ └─────────────────┘   └──────────┬──────────┘  │
+              │ /bot_1/cmd_vel   │       │       └─────┬──────┘        │ /bot_1/tf, /bot_1/tf_static             │             │
+  ┌───────────┴────────────┐     │       ▼             ▼                                                         │             │
+  │ diff_drive_controller  │     │  /bot_1/map   /bot_1/fault_monitor/status                                     ▼             │
+  │ + joint_state_bcast    │     │       │             │ (triggers rosbag2 fault_bags/*)  ┌──────────────────────┴──────────┐  │
+  │ topic_tools relay      │     │       ▼             ▼                                  │ semantic_goal_server            │  │
+  └────────────────────────┘     │  ┌────┴─────────────┴──────────────┐                   │ /bot_1/resolve_semantic_goal    │  │
+                                 │  │ Nav2: planner_server (NavFn)    │  NavigateToPose   └─────────────┬───────────────────┘  │
+                                 │  │ controller_server (DWB)         │◀────────────────────────────────┘                      │
+                                 │  │ behavior_server, bt_navigator   │◀─ frontier_explorer (explore:=true)                    │
+                                 │  │ BT: explore_and_recover.xml     │◀─ lifecycle_manager_navigation                         │
+                                 │  └───────────────┬─────────────────┘   (autostart, bond_timeout: 0.0)                       │
+                                 │                  │                                                                          │
+                                 │                  ▼                                                                          │
+                                 │  RViz2 (view_bot.rviz)    scripts/extract_metrics.py ◀── bags (.db3) / CSV                  │
+                                 └─────────────────────────────────────────────────────────────────────────────────────────────┘
+                                                        ▲  Wi-Fi DDS (udp4 :8888) or USB-UART serial (115200 baud)
+                                 ┌──────────────────────┴──────────────────────────────────────────────────────────────────────┐
+                                 │ ESP32 micro-ROS firmware (firmware/esp32_micro_ros/main.cpp), namespace /bot_1              │
+                                 │ publishes /bot_1/odom, /bot_1/imu, /bot_1/joint_states; subscribes /bot_1/cmd_vel           │
+                                 │ TB6612FNG + TT motors + quadrature encoders, MPU6050 (I2C), USB camera on host              │
+                                 └─────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Key design rules:
