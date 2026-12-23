@@ -1,0 +1,141 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!--
+    Gazebo Classic 11 plugins for mini_bot.
+    All simulated interfaces are namespaced to /bot_1 so the same canonical topic
+    contract is used in simulation and on the real robot.
+
+    Topics produced in simulation:
+      /bot_1/cmd_vel              (Twist, relayed to diff_drive_controller)
+      /bot_1/controller_manager/... (ros2_control services)
+      /bot_1/odom                 (nav_msgs/Odometry; remapped from controller private topic)
+      /bot_1/joint_states         (sensor_msgs/JointState)
+      /bot_1/imu                  (sensor_msgs/Imu)
+      /bot_1/scan                 (sensor_msgs/LaserScan)
+      /bot_1/camera/image_raw     (sensor_msgs/Image)
+      /bot_1/camera/camera_info   (sensor_msgs/CameraInfo)
+      /bot_1/tf, /bot_1/tf_static (TF)
+  -->
+  <xacro:macro name="mini_bot_gazebo_plugins" params="controllers_yaml">
+
+    <!-- ros2_control: controller_manager, joint_state_broadcaster, diff_drive_controller -->
+    <gazebo>
+      <plugin filename="libgazebo_ros2_control.so" name="gazebo_ros2_control">
+        <parameters>${controllers_yaml}</parameters>
+        <robot_param>robot_description</robot_param>
+        <robot_param_node>robot_state_publisher</robot_param_node>
+        <ros>
+          <namespace>/bot_1</namespace>
+          <!-- TF is namespaced under /bot_1 for complete multi-robot isolation -->
+          <remapping>/tf:=/bot_1/tf</remapping>
+          <remapping>/tf_static:=/bot_1/tf_static</remapping>
+          <!-- diff_drive_controller publishes odom on ~/odom by default; expose /bot_1/odom -->
+          <remapping>/bot_1/diff_drive_controller/odom:=/bot_1/odom</remapping>
+        </ros>
+      </plugin>
+    </gazebo>
+
+    <!-- 2D LiDAR: publishes /bot_1/scan in frame laser_frame -->
+    <gazebo reference="laser_frame">
+      <sensor name="laser" type="ray">
+        <always_on>true</always_on>
+        <update_rate>10.0</update_rate>
+        <visualize>false</visualize>
+        <pose>0 0 0 0 0 0</pose>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>360</samples>
+              <resolution>1.0</resolution>
+              <min_angle>-3.141592653589793</min_angle>
+              <max_angle>3.141592653589793</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>0.12</min>
+            <max>12.0</max>
+            <resolution>0.01</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.005</stddev>
+          </noise>
+        </ray>
+        <plugin filename="libgazebo_ros_ray_sensor.so" name="gazebo_ros_laser">
+          <ros>
+            <namespace>/bot_1</namespace>
+            <remapping>~/out:=scan</remapping>
+          </ros>
+          <output_type>sensor_msgs/LaserScan</output_type>
+          <frame_name>laser_frame</frame_name>
+        </plugin>
+      </sensor>
+    </gazebo>
+
+    <!-- IMU: publishes /bot_1/imu in frame imu_link -->
+    <gazebo reference="imu_link">
+      <sensor name="imu_sensor" type="imu">
+        <always_on>true</always_on>
+        <update_rate>100.0</update_rate>
+        <pose>0 0 0 0 0 0</pose>
+        <imu>
+          <angular_velocity>
+            <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0002</stddev></noise></x>
+            <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0002</stddev></noise></y>
+            <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0002</stddev></noise></z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></x>
+            <y><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></y>
+            <z><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></z>
+          </linear_acceleration>
+        </imu>
+        <plugin filename="libgazebo_ros_imu_sensor.so" name="gazebo_ros_imu">
+          <ros>
+            <namespace>/bot_1</namespace>
+            <remapping>~/out:=imu</remapping>
+          </ros>
+          <initial_orientation_as_reference>false</initial_orientation_as_reference>
+        </plugin>
+      </sensor>
+    </gazebo>
+
+    <!-- Monocular camera: publishes /bot_1/camera/image_raw and /bot_1/camera/camera_info -->
+    <gazebo reference="camera_link">
+      <sensor name="camera" type="camera">
+        <always_on>true</always_on>
+        <update_rate>15.0</update_rate>
+        <visualize>false</visualize>
+        <pose>0 0 0 0 0 0</pose>
+        <camera name="mini_bot_camera">
+          <horizontal_fov>1.0471975512</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>30.0</far>
+          </clip>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.005</stddev>
+          </noise>
+        </camera>
+        <plugin filename="libgazebo_ros_camera.so" name="gazebo_ros_camera">
+          <ros>
+            <namespace>/bot_1</namespace>
+          </ros>
+          <camera_name>camera</camera_name>
+          <frame_name>camera_optical_frame</frame_name>
+          <hack_baseline>0.07</hack_baseline>
+        </plugin>
+      </sensor>
+    </gazebo>
+
+  </xacro:macro>
+</robot>

@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>mini_bot_bringup</name>
+  <version>0.1.0</version>
+  <description>
+    Top-level bringup for mini_bot (namespace /bot_1): Gazebo Classic arena
+    world, RViz2 view, sim.launch.py (Gazebo + ros2_control + SLAM Toolbox +
+    semantic mapping + Nav2 + fault monitor) and real.launch.py (ESP32
+    micro-ROS robot, optional micro-ROS agent, same SLAM/perception/Nav2 stack).
+  </description>
+  <maintainer email="70177829@student.uol.edu.pk">Ahmad Sheraz</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>gazebo_ros</exec_depend>
+  <exec_depend>gazebo_ros2_control</exec_depend>
+  <exec_depend>gazebo_plugins</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>diff_drive_controller</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend>
+  <exec_depend>topic_tools</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>nav2_common</exec_depend>
+  <exec_depend>nav2_controller</exec_depend>
+  <exec_depend>nav2_planner</exec_depend>
+  <exec_depend>nav2_behaviors</exec_depend>
+  <exec_depend>nav2_bt_navigator</exec_depend>
+  <exec_depend>nav2_lifecycle_manager</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>rosbag2</exec_depend>
+  <exec_depend>mini_bot_interfaces</exec_depend>
+  <exec_depend>mini_bot_description</exec_depend>
+  <exec_depend>mini_bot_control</exec_depend>
+  <exec_depend>mini_bot_slam</exec_depend>
+  <exec_depend>mini_bot_perception</exec_depend>
+  <exec_depend>mini_bot_nav</exec_depend>
+  <exec_depend>mini_bot_bt</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

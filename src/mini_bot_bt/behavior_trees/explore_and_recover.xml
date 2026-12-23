@@ -1,0 +1,48 @@
+<!--
+  mini_bot fault-tolerant navigation BehaviorTree (ROS 2 Humble / BehaviorTree.CPP v3)
+  =====================================================================================
+  Loaded by /bot_1/bt_navigator via the `default_nav_to_pose_bt_xml` parameter
+  (see mini_bot_bringup/launch/sim.launch.py and real.launch.py).
+
+  Structure (derived from Humble nav2's navigate_to_pose_w_replanning_and_recovery.xml):
+    * Replans the global path at 1 Hz (RecoveryNode retries = 1 inside RateController).
+    * Retries the planning/control pipeline up to 6 times when a recovery is needed.
+    * Before escalating, clears the costmaps that caused planning/control failures.
+    * RecoveryFallback runs only while the goal is unchanged (GoalUpdated) and cycles
+      through: clear both costmaps -> Spin 90 deg -> Wait 5 s -> BackUp 0.30 m.
+    * All service names are relative to /bot_1, matching the Nav2 lifecycle nodes
+      launched in namespace bot_1 (e.g. /bot_1/global_costmap/clear_entirely_global_costmap
+      and /bot_1/local_costmap/clear_entirely_local_costmap).
+    * Every BT node type used here must be listed in
+      /bot_1/bt_navigator.plugin_lib_names (see mini_bot_nav/config/nav2_params.yaml).
+-->
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="6" name="NavigateRecovery">
+      <PipelineSequence name="NavigateWithReplanning">
+        <RateController hz="1.0">
+          <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+            <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap-Context" service_name="global_costmap/clear_entirely_global_costmap"/>
+          </RecoveryNode>
+        </RateController>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="FollowPath"/>
+          <ClearEntireCostmap name="ClearLocalCostmap-Context" service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </PipelineSequence>
+      <ReactiveFallback name="RecoveryFallback">
+        <GoalUpdated/>
+        <RoundRobin name="RecoveryActions">
+          <Sequence name="ClearingActions">
+            <ClearEntireCostmap name="ClearLocalCostmap-Subtree" service_name="local_costmap/clear_entirely_local_costmap"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap-Subtree" service_name="global_costmap/clear_entirely_global_costmap"/>
+          </Sequence>
+          <Spin spin_dist="1.57"/>
+          <Wait wait_duration="5"/>
+          <BackUp backup_dist="0.30" backup_speed="0.05"/>
+        </RoundRobin>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

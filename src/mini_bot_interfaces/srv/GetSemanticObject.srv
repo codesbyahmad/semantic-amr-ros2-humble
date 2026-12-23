@@ -1,0 +1,10 @@
+# Look up a semantic object by label or id in the latest semantic map.
+# Served by semantic_mapper as /bot_1/get_semantic_object.
+
+string label
+string object_id
+float32 min_confidence 0.0
+---
+bool success
+string message
+mini_bot_interfaces/SemanticObject object

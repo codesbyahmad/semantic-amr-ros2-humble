@@ -1,0 +1,82 @@
+# mini_bot ros2_control configuration for namespace /bot_1 (ROS 2 Humble)
+# ------------------------------------------------------------------------
+# Alignment contract with other files:
+#   URDF joints / frames : mini_bot_description/urdf/mini_bot.urdf.xacro
+#                          left_wheel_joint, right_wheel_joint
+#                          wheel_radius=0.04, wheel_separation=0.21
+#                          odom_frame_id=odom, base_frame_id=base_footprint
+#   YAML keys use fully qualified node names because the whole stack lives in /bot_1.
+#   diff_drive_controller parameter `use_stamped_vel: false` selects the
+#   ~/cmd_vel_unstamped subscription, fed by the relay in control.launch.py.
+#   tf_frame_prefix_enable: false keeps TF frame IDs unprefixed (odom, base_footprint).
+
+/bot_1/controller_manager:
+  ros__parameters:
+    update_rate: 100
+    use_sim_time: true
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    diff_drive_controller:
+      type: diff_drive_controller/DiffDriveController
+
+/bot_1/joint_state_broadcaster:
+  ros__parameters:
+    use_sim_time: true
+    use_local_topics: false
+    joints:
+      - left_wheel_joint
+      - right_wheel_joint
+    interfaces:
+      - position
+      - velocity
+
+/bot_1/diff_drive_controller:
+  ros__parameters:
+    use_sim_time: true
+    left_wheel_names: ["left_wheel_joint"]
+    right_wheel_names: ["right_wheel_joint"]
+    position_feedback: true
+
+    wheel_separation: 0.21
+    wheel_radius: 0.04
+    wheel_separation_multiplier: 1.0
+    left_wheel_radius_multiplier: 1.0
+    right_wheel_radius_multiplier: 1.0
+
+    publish_rate: 50.0
+    odom_frame_id: odom
+    base_frame_id: base_footprint
+    tf_frame_prefix_enable: false
+    tf_frame_prefix: ""
+    pose_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.03]
+    twist_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.03]
+
+    open_loop: false
+    enable_odom_tf: true
+    cmd_vel_timeout: 0.5
+    use_stamped_vel: false
+    publish_limited_velocity: false
+    velocity_rolling_window_size: 10
+
+    # Velocity and acceleration limits (kept below wheel/gazebo saturation)
+    linear.x.has_velocity_limits: true
+    linear.x.has_acceleration_limits: true
+    linear.x.has_jerk_limits: false
+    linear.x.max_velocity: 0.35
+    linear.x.min_velocity: -0.25
+    linear.x.max_acceleration: 0.8
+    linear.x.min_acceleration: -0.8
+    linear.x.max_jerk: 0.0
+    linear.x.min_jerk: 0.0
+
+    angular.z.has_velocity_limits: true
+    angular.z.has_acceleration_limits: true
+    angular.z.has_jerk_limits: false
+    angular.z.max_velocity: 1.2
+    angular.z.min_velocity: -1.2
+    angular.z.max_acceleration: 2.5
+    angular.z.min_acceleration: -2.5
+    angular.z.max_jerk: 0.0
+    angular.z.min_jerk: 0.0

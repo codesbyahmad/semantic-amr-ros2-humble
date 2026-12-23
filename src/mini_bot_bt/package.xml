@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>mini_bot_bt</name>
+  <version>0.1.0</version>
+  <description>
+    Fault-tolerance layer for mini_bot: a BehaviorTree.CPP recovery tree for
+    Nav2 bt_navigator and a C++ rclcpp_lifecycle fault monitor that watches
+    /bot_1/scan and /bot_1/odom timeouts and triggers rosbag2 captures.
+  </description>
+  <maintainer email="70177829@student.uol.edu.pk">Ahmad Sheraz</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>std_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>nav_msgs</depend>
+
+  <!-- fault_monitor_node launches `ros2 bag record` (CLI from ros2bag, pulled by rosbag2) -->
+  <exec_depend>rosbag2</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

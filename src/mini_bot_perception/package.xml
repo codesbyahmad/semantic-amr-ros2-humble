@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>mini_bot_perception</name>
+  <version>0.1.0</version>
+  <description>
+    Monocular semantic mapping node for mini_bot: YOLOv8 detections (with a
+    deterministic mock fallback) are projected onto the ground plane using
+    cv_bridge, CameraInfo and tf2, merged into a semantic map published on
+    /bot_1/semantic_map and persisted to semantic_map.json.
+  </description>
+  <maintainer email="70177744@student.uol.edu.pk">Ahetsam Umer</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>builtin_interfaces</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>mini_bot_interfaces</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

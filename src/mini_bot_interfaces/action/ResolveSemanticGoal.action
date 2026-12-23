@@ -1,0 +1,23 @@
+# Resolve a label/free-text query against the latest semantic map and drive the
+# robot to the best matching object through Nav2 NavigateToPose.
+# Served by mini_bot_nav/semantic_goal_server as /bot_1/resolve_semantic_goal.
+
+# Goal
+string query                    # Free text, e.g. "go to the red backpack"
+string label                    # Optional explicit class/label filter, e.g. "chair"
+float32 min_confidence 0.30
+bool nearest_to_robot true
+---
+# Result
+bool success
+string message
+string object_id
+string label
+geometry_msgs/PoseStamped target_pose
+float32 path_length_m
+---
+# Feedback
+string current_stage
+string object_id
+float32 distance_remaining_m
+mini_bot_interfaces/SemanticObject[] candidates

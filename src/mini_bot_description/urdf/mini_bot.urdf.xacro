@@ -1,0 +1,345 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mini_bot">
+
+  <!--
+    mini_bot URDF/Xacro (ROS 2 Humble, Gazebo Classic 11, ros2_control)
+    ================================================================
+    Frame tree (all frame names are unprefixed; topics live under /bot_1):
+      base_footprint (root, floor projection)
+        -> base_link (fixed, z = base_link_z)
+           -> left_wheel_link      (continuous, axis 0 1 0, joint left_wheel_joint)
+           -> right_wheel_link     (continuous, axis 0 1 0, joint right_wheel_joint)
+           -> caster_link          (fixed, low-friction support sphere)
+           -> imu_link             (fixed)
+           -> laser_frame          (fixed)
+           -> camera_link          (fixed)
+              -> camera_optical_frame (fixed, rpy -pi/2 0 -pi/2)
+
+    Velocity command chain:
+      /bot_1/cmd_vel (Twist) -> relay -> /bot_1/diff_drive_controller/cmd_vel_unstamped
+      -> diff_drive_controller -> left_wheel_joint / right_wheel_joint (velocity)
+
+    Odom TF: odom -> base_footprint (diff_drive_controller, tf_frame_prefix_enable=false)
+    SLAM TF: map -> odom (slam_toolbox)
+  -->
+
+  <xacro:arg name="use_sim" default="true"/>
+  <xacro:arg name="controllers_yaml"
+             default="$(find mini_bot_control)/config/diff_drive_controller.yaml"/>
+
+  <xacro:include filename="$(find mini_bot_description)/urdf/ros2_control.xacro"/>
+  <xacro:include filename="$(find mini_bot_description)/urdf/gazebo_plugins.xacro"/>
+
+  <!-- ===================== Parameters ===================== -->
+  <xacro:property name="wheel_radius" value="0.04"/>
+  <xacro:property name="wheel_width" value="0.025"/>
+  <xacro:property name="wheel_y_offset" value="0.105"/>
+  <xacro:property name="wheel_separation" value="${2.0 * wheel_y_offset}"/>
+
+  <xacro:property name="base_length" value="0.22"/>
+  <xacro:property name="base_width" value="0.16"/>
+  <xacro:property name="base_height" value="0.07"/>
+  <xacro:property name="base_mass" value="1.2"/>
+
+  <!-- Height of base_link origin above the ground plane -->
+  <xacro:property name="base_link_z" value="0.075"/>
+  <!-- Wheel centres are wheel_radius above the floor => this z offset from base_link -->
+  <xacro:property name="wheel_z_offset" value="${wheel_radius - base_link_z}"/>
+
+  <xacro:property name="caster_radius" value="0.02"/>
+  <xacro:property name="caster_x_offset" value="-0.09"/>
+  <xacro:property name="caster_z_offset" value="${caster_radius - base_link_z}"/>
+
+  <xacro:property name="laser_radius" value="0.03"/>
+  <xacro:property name="laser_height" value="0.035"/>
+  <xacro:property name="laser_x_offset" value="0.04"/>
+  <xacro:property name="laser_z_offset" value="0.05"/>
+
+  <xacro:property name="camera_x_offset" value="0.115"/>
+  <xacro:property name="camera_z_offset" value="0.045"/>
+
+  <xacro:property name="imu_z_offset" value="0.045"/>
+
+  <!-- ===================== Materials ===================== -->
+  <material name="body_blue">
+    <color rgba="0.12 0.24 0.45 1.0"/>
+  </material>
+  <material name="dark_grey">
+    <color rgba="0.18 0.18 0.20 1.0"/>
+  </material>
+  <material name="sensor_black">
+    <color rgba="0.05 0.05 0.05 1.0"/>
+  </material>
+  <material name="caster_grey">
+    <color rgba="0.45 0.45 0.45 1.0"/>
+  </material>
+
+  <!-- ===================== Inertia macros ===================== -->
+  <xacro:macro name="box_inertial" params="mass x y z">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia
+        ixx="${mass * (y * y + z * z) / 12.0}" ixy="0.0" ixz="0.0"
+        iyy="${mass * (x * x + z * z) / 12.0}" iyz="0.0"
+        izz="${mass * (x * x + y * y) / 12.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Cylinder whose axis is along link +Y (wheel geometry rotated by rpy about X) -->
+  <xacro:macro name="wheel_inertial" params="mass radius width">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia
+        ixx="${mass * (3.0 * radius * radius + width * width) / 12.0}" ixy="0.0" ixz="0.0"
+        iyy="${0.5 * mass * radius * radius}" iyz="0.0"
+        izz="${mass * (3.0 * radius * radius + width * width) / 12.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_z_inertial" params="mass radius height">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia
+        ixx="${mass * (3.0 * radius * radius + height * height) / 12.0}" ixy="0.0" ixz="0.0"
+        iyy="${mass * (3.0 * radius * radius + height * height) / 12.0}" iyz="0.0"
+        izz="${0.5 * mass * radius * radius}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="sphere_inertial" params="mass radius">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia
+        ixx="${0.4 * mass * radius * radius}" ixy="0.0" ixz="0.0"
+        iyy="${0.4 * mass * radius * radius}" iyz="0.0"
+        izz="${0.4 * mass * radius * radius}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- ===================== Root / chassis ===================== -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_to_base_link" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${base_link_z}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${base_length} ${base_width} ${base_height}"/>
+      </geometry>
+      <material name="body_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${base_length} ${base_width} ${base_height}"/>
+      </geometry>
+    </collision>
+    <xacro:box_inertial mass="${base_mass}" x="${base_length}" y="${base_width}" z="${base_height}"/>
+  </link>
+
+  <!-- ===================== Driven wheels ===================== -->
+  <link name="left_wheel_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="${pi / 2.0} 0 0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="${pi / 2.0} 0 0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+    </collision>
+    <xacro:wheel_inertial mass="0.08" radius="${wheel_radius}" width="${wheel_width}"/>
+  </link>
+
+  <joint name="left_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="left_wheel_link"/>
+    <origin xyz="0 ${wheel_y_offset} ${wheel_z_offset}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <dynamics damping="0.01" friction="0.0"/>
+    <limit effort="5.0" velocity="20.0"/>
+  </joint>
+
+  <link name="right_wheel_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="${pi / 2.0} 0 0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="${pi / 2.0} 0 0"/>
+      <geometry>
+        <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+      </geometry>
+    </collision>
+    <xacro:wheel_inertial mass="0.08" radius="${wheel_radius}" width="${wheel_width}"/>
+  </link>
+
+  <joint name="right_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="right_wheel_link"/>
+    <origin xyz="0 ${-wheel_y_offset} ${wheel_z_offset}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <dynamics damping="0.01" friction="0.0"/>
+    <limit effort="5.0" velocity="20.0"/>
+  </joint>
+
+  <!-- ===================== Caster (rear low-friction ball) ===================== -->
+  <link name="caster_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+      <material name="caster_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+    </collision>
+    <xacro:sphere_inertial mass="0.03" radius="${caster_radius}"/>
+  </link>
+
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="${caster_x_offset} 0 ${caster_z_offset}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===================== IMU ===================== -->
+  <link name="imu_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.02 0.02 0.008"/>
+      </geometry>
+      <material name="sensor_black"/>
+    </visual>
+    <xacro:box_inertial mass="0.01" x="0.02" y="0.02" z="0.008"/>
+  </link>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 ${imu_z_offset}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===================== 2D LiDAR ===================== -->
+  <link name="laser_frame">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${laser_radius}" length="${laser_height}"/>
+      </geometry>
+      <material name="sensor_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${laser_radius}" length="${laser_height}"/>
+      </geometry>
+    </collision>
+    <xacro:cylinder_z_inertial mass="0.08" radius="${laser_radius}" height="${laser_height}"/>
+  </link>
+
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_frame"/>
+    <origin xyz="${laser_x_offset} 0 ${laser_z_offset}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===================== Camera ===================== -->
+  <link name="camera_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.025 0.055 0.025"/>
+      </geometry>
+      <material name="sensor_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.025 0.055 0.025"/>
+      </geometry>
+    </collision>
+    <xacro:box_inertial mass="0.03" x="0.025" y="0.055" z="0.025"/>
+  </link>
+
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="${camera_x_offset} 0 ${camera_z_offset}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- REP-103 optical frame: x right, y down, z forward -->
+  <link name="camera_optical_frame">
+    <xacro:box_inertial mass="0.001" x="0.005" y="0.005" z="0.005"/>
+  </link>
+
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="${-pi / 2.0} 0 ${-pi / 2.0}"/>
+  </joint>
+
+  <!-- ===================== Gazebo material / friction hints ===================== -->
+  <gazebo reference="base_link">
+    <material>Gazebo/Blue</material>
+  </gazebo>
+  <gazebo reference="left_wheel_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+    <kp>1000000.0</kp>
+    <kd>1.0</kd>
+    <material>Gazebo/FlatBlack</material>
+  </gazebo>
+  <gazebo reference="right_wheel_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+    <kp>1000000.0</kp>
+    <kd>1.0</kd>
+    <material>Gazebo/FlatBlack</material>
+  </gazebo>
+  <gazebo reference="caster_link">
+    <!-- Low friction so the fixed caster ball slides without fighting the diff drive -->
+    <mu1>0.005</mu1>
+    <mu2>0.005</mu2>
+    <kp>1000000.0</kp>
+    <kd>1.0</kd>
+    <material>Gazebo/Grey</material>
+  </gazebo>
+  <gazebo reference="laser_frame">
+    <material>Gazebo/FlatBlack</material>
+  </gazebo>
+  <gazebo reference="camera_link">
+    <material>Gazebo/FlatBlack</material>
+  </gazebo>
+  <gazebo reference="imu_link">
+    <material>Gazebo/Green</material>
+  </gazebo>
+
+  <!-- ===================== Conditional simulation blocks ===================== -->
+  <xacro:if value="$(arg use_sim)">
+    <xacro:mini_bot_ros2_control/>
+    <xacro:mini_bot_gazebo_plugins controllers_yaml="$(arg controllers_yaml)"/>
+  </xacro:if>
+
+</robot>
