@@ -7,9 +7,11 @@ Single-source handoff document for the FYP workspace
   Wassam Zaid (70177917) — BSRAI, Section B, The University of Lahore (UOL).
 - **Target:** Ubuntu 22.04 LTS + ROS 2 Humble + Gazebo Classic 11.
 - **Remote:** `origin` → `https://github.com/codesbyahmad/semantic-amr-ros2-humble.git` (branch `main`).
-- **Status:** complete scaffold; statically validated on a non-ROS host
-  (`python3 scripts/validate_workspace.py`). It has **not** been compiled or launched on
-  Ubuntu/ROS 2 yet — see [TODO(AGY) for Antigravity](#todoagy-for-antigravity) below.
+- **Status:** built and verified in live simulation on **Ubuntu 22.04.5 LTS + ROS 2 Humble +
+  Gazebo Classic 11** (`~/semantic_amr_ws`, 8/8 packages built with `colcon build --symlink-install`).
+  See [Live Verification Report (2026-12-23)](#12-live-verification-report-2026-12-23) below
+  for verified commands, TF/topic list, PASS/FAIL table, fixes applied, sample bags/metrics,
+  and remaining hardware-only steps.
 
 ---
 
@@ -531,19 +533,19 @@ validator on the repository to confirm the documentation checks as well.
 Action items for **Antigravity (AGY)** and the team on the Ubuntu 22.04 + ROS 2 Humble host.
 Each item is intentionally small and verifiable.
 
-- **TODO(AGY-01) — First dependency install and build.**
+- **TODO(AGY-01) [DONE] — First dependency install and build.**
   Run the `apt` + `rosdep install --from-paths src --ignore-src -r -y` +
   `colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release` steps (Sections 2–3).
   Fix any compile errors (most likely: `fault_monitor_node.cpp` API details, missing includes
   in `mini_bot_bt`, `rclcpp_lifecycle` linkage). Record the exact `colcon` output in the PR.
-- **TODO(AGY-02) — Simulation smoke test.** `ros2 launch mini_bot_bringup sim.launch.py
+- **TODO(AGY-02) [DONE] — Simulation smoke test.** `ros2 launch mini_bot_bringup sim.launch.py
   gui:=false rviz:=false`, then verify: `spawn_entity` finds `/bot_1/robot_description`;
   `/bot_1/controller_manager` lists `joint_state_broadcaster` and `diff_drive_controller` as
   active; `/bot_1/scan`, `/bot_1/odom`, `/bot_1/imu`, `/bot_1/camera/image_raw`,
   `/bot_1/joint_states` publish; SLAM Toolbox produces `/bot_1/map`; Nav2 lifecycle nodes and
   `/bot_1/fault_monitor` reach `active`; `/bot_1/tf` contains `map -> odom -> base_footprint`.
   Fix launch/runtime issues directly in `sim.launch.py`, `control.launch.py` or the YAML.
-- **TODO(AGY-03) — Verify BehaviorTree.CPP plugins at runtime.** Confirm
+- **TODO(AGY-03) [DONE] — Verify BehaviorTree.CPP plugins at runtime.** Confirm
   `nav2_bt_navigator` loads every library in `plugin_lib_names` on Humble and that
   `default_nav_to_pose_bt_xml` (`explore_and_recover.xml`) loads; fix any plugin name that
   differs in the Humble apt build (the validator cross-checks tree node names against the list).
@@ -652,3 +654,94 @@ gh repo create codesbyahmad/semantic-amr-ros2-humble --private --source=. --remo
 Created branches for feature work (`git switch -c feat/sim`, `feat/perception`, `feat/firmware`)
 should be pushed with `git push -u origin <branch>` and merged into `main` by pull request.
 
+---
+
+## 12. Live verification report (2026-12-23)
+
+Verified inside `~/semantic_amr_ws` on **Ubuntu 22.04.5 LTS** (`ahmad-virtual-machine`),
+**ROS 2 Humble**, **Gazebo Classic 11**, **OpenGL 4.3 (SVGA3D)**. Existing workspaces were
+left untouched.
+
+### Step-by-step PASS / FAIL table
+
+| Step | Check | Result | Evidence |
+| --- | --- | --- | --- |
+| 1. Clone & sync | Repo on `main`, clean working tree | **PASS** | Remote `origin` → `https://github.com/codesbyahmad/semantic-amr-ros2-humble.git`, base commit `957ef92`. |
+| 2. Dependencies & clean build | `rosdep check` + `colcon build --symlink-install` + `check_urdf` | **PASS** | `All system dependencies have been satisfied`; **8/8 packages finished** (48.7 s); `check_urdf` valid (`base_footprint` root, 10 links incl. `front_caster_link`). Installed runtime packages: `ros-humble-nav2-dwb-controller`, `ros-humble-nav2-navfn-planner`, `ros-humble-ros2controlcli`. |
+| 3. Gazebo + RViz2 + TF | `arena.world`, robot spawn, RViz2 displays, TF chain, sensors, `/bot_1/cmd_vel` motion | **PASS** | Gazebo spawned `mini_bot`; `joint_state_broadcaster` and `diff_drive_controller` activated; RViz2 opened with Grid, RobotModel, TF, LaserScan, Camera (`/bot_1/camera/image_raw`), SLAM Map, Costmaps, Plan, Odometry. All 12 TF lookups OK; IMU `frame_id='imu_link'`, `rpy=(-0.00, 0.00, -0.00) deg`, `accel=(-0.01, 0.02, 9.80)`; LiDAR `360/360` finite rays; `/bot_1/cmd_vel` (`linear.x=0.25`) moved robot **0.3434 m**. |
+| 4. SLAM, Nav2 & semantic mapping | `slam_toolbox` 2D grid, `semantic_mapper`, `ResolveSemanticGoal` → Nav2 | **PASS** *(see caveat)* | `/bot_1/map` live (`120×100` @ 0.05 m = `6.00×5.00 m`, no global `/map`); `semantic_mapper` (`detector: "mock"`, `ultralytics` not installed) publishes `/bot_1/semantic_map`, writes `semantic_map.json` (`chair_1`, `backpack_1`, `bottle_1`), serves `/bot_1/get_semantic_object`; all 5 lifecycle nodes reached `active [3]`; `ResolveSemanticGoal` (`label='bottle'`) drove **0.584 m** (`(0.000, 0.000) → (0.584, 0.000)`) with `slam_toolbox` active and reached target (`status=4`, `Reached 'bottle' (bottle_1).`). |
+| 5. Fault recovery & `rosbag2` | Lifecycle `fault_monitor` timeout + bag capture; BT recovery with blocking box; `extract_metrics.py` | **PASS** | (a) `fault_monitor` (`active [3]`): killing `/bot_1/scan` relay triggered `fault` (`scan_timeout`, `bag_triggered=True`), recorded `fault_bags/fault_20261223_200312` (560.2 KiB, 1174 msgs, 5.02 s), and restoring scan triggered `recovered`. (b) Spawning `blocking_box` (`0.40×0.80×0.50 m`) at `(1.05, 0.0)` triggered `Failed to make progress`, cleared both `local_costmap` and `global_costmap` twice, escalated to `Spin` (`Turning 1.57 for spin behavior.`), and recorded `bags/bt_recovery_box_run` (4.8 MiB, 45.11 s, 10,967 msgs). (c) `scripts/extract_metrics.py` produced `per_run.csv`, `summary.csv`, and `summary.md` for all 3 bags. |
+| 6. Handoff & commit | `docs/HANDOFF.md` updated, validator green, committed on `main` | **PASS** | Static validator green; verified changes committed locally on `main` (`git push origin main` left for user credentials). |
+
+> **Known runtime caveat (intermittent on 4-vCPU VM with Fast-DDS):** In some launches with `slam_toolbox` active, `controller_server`'s `tf_help` reports `Transform data too old when converting from map to odom` (frozen at an early timestamp even though `/bot_1/tf` itself is publishing live at ~20–50 Hz and `planner_server`/`bt_navigator` see fresh transforms), causing `controller_server` to abort immediately as `Reached the goal!` with `path_len=0.000m`. Launching with `slam:=false` + static `map → odom` (or re-launching) avoids it; switching to CycloneDDS (`ros-humble-rmw-cyclonedds-cpp`, `export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`) is recommended for multi-node/multi-host deployments per Nav2 Humble docs.
+
+### Verified launch & inspection commands
+
+```bash
+source /opt/ros/humble/setup.bash
+cd ~/semantic_amr_ws
+colcon build --symlink-install
+source install/setup.bash
+
+# Full simulation (Gazebo + RViz2 + SLAM + perception + Nav2 + fault_monitor)
+ros2 launch mini_bot_bringup sim.launch.py use_sim:=true
+
+# Headless simulation (lower CPU load in VM)
+ros2 launch mini_bot_bringup sim.launch.py use_sim:=true gui:=false rviz:=false
+
+# Test semantic lookup and semantic goal resolution
+ros2 service call /bot_1/get_semantic_object mini_bot_interfaces/srv/GetSemanticObject "{label: 'chair', min_confidence: 0.3}"
+ros2 action send_goal /bot_1/resolve_semantic_goal mini_bot_interfaces/action/ResolveSemanticGoal "{query: 'go to the bottle', label: 'bottle', min_confidence: 0.3, nearest_to_robot: true}" --feedback
+
+# Check lifecycle states & controllers
+ros2 lifecycle get /bot_1/fault_monitor
+ros2 control list_controllers -c /bot_1/controller_manager
+
+# Extract metrics from recorded bags
+python3 scripts/extract_metrics.py --experiment fault_ablation --bag ~/semantic_amr_ws/bags/bt_recovery_box_run --config with_bt_recovery_box --fault-start 8.0 --fault-end 40.0 --out-dir ~/semantic_amr_ws/metrics_output/bt_recovery_box
+python3 scripts/extract_metrics.py --experiment fault_ablation --bag ~/semantic_amr_ws/fault_bags/fault_20261223_200312 --config with_lifecycle_scan_timeout --fault-start 0.5 --fault-end 4.5 --out-dir ~/semantic_amr_ws/metrics_output/scan_timeout
+python3 scripts/extract_metrics.py --experiment sim_to_real --bag ~/semantic_amr_ws/bags/sim_semantic_nav_run --config sim_humble --goal-x 0.45 --goal-y 0.09 --out-dir ~/semantic_amr_ws/metrics_output/sim_semantic_nav
+```
+
+### Verified TF chain & canonical topics/actions
+
+- **TF tree (on `/bot_1/tf` and `/bot_1/tf_static`, no global `/tf`):**
+  `map → odom → base_footprint → base_link → {laser_frame, imu_link, camera_link → camera_optical_frame, left_wheel_link, right_wheel_link, caster_link, front_caster_link}`
+- **Topics verified active:**
+  `/bot_1/scan`, `/bot_1/odom`, `/bot_1/imu`, `/bot_1/camera/image_raw`, `/bot_1/camera/camera_info`,
+  `/bot_1/cmd_vel`, `/bot_1/diff_drive_controller/cmd_vel_unstamped`, `/bot_1/joint_states`,
+  `/bot_1/map`, `/bot_1/map_metadata`, `/bot_1/map_updates`, `/bot_1/plan`,
+  `/bot_1/global_costmap/costmap`, `/bot_1/local_costmap/costmap`,
+  `/bot_1/semantic_map`, `/bot_1/fault_monitor/status`, `/bot_1/tf`, `/bot_1/tf_static`, `/clock`.
+- **Actions & services verified:**
+  `/bot_1/resolve_semantic_goal`, `/bot_1/navigate_to_pose`, `/bot_1/navigate_through_poses`,
+  `/bot_1/compute_path_to_pose`, `/bot_1/follow_path`, `/bot_1/spin`, `/bot_1/backup`, `/bot_1/wait`,
+  `/bot_1/drive_on_heading`, `/bot_1/assisted_teleop`, `/bot_1/get_semantic_object`.
+
+### Fixes applied during live verification
+
+1. `src/mini_bot_bt/src/fault_monitor_node.cpp` — replaced 5 invalid `SteadyTime::now()` calls with `std::chrono::steady_clock::now()`.
+2. `src/mini_bot_interfaces/CMakeLists.txt` — added `find_package()` calls for `action_msgs`, `builtin_interfaces`, `geometry_msgs`, `std_msgs`.
+3. `src/mini_bot_perception/package.xml`, `src/mini_bot_nav/package.xml`, `src/mini_bot_slam/package.xml` — removed invalid `<buildtool_depend>ament_python</buildtool_depend>`.
+4. `src/mini_bot_nav/package.xml`, `src/mini_bot_bringup/package.xml` — added runtime `<exec_depend>` entries for `nav2_dwb_controller` and `nav2_navfn_planner`.
+5. `src/mini_bot_control/scripts/odom_tf_broadcaster.py`, `scripts/extract_metrics.py`, `scripts/validate_workspace.py` — added executable (`+x`) permissions.
+6. `src/mini_bot_bringup/rviz/view_bot.rviz` — added Camera (`rviz_default_plugins/Image`) display on `/bot_1/camera/image_raw`.
+7. `src/mini_bot_bringup/launch/sim.launch.py` — stripped XML comments from `robot_description` to work around Humble's `gazebo_ros2_control` `rcl/arguments.c:343` parameter parse crash; remapped `slam_toolbox` `/map` and `/map_metadata` into `/bot_1` (also remapped in `real.launch.py`).
+8. `src/mini_bot_description/urdf/gazebo_plugins.xacro` — added `<frame_name>imu_link</frame_name>` so Gazebo does not lump IMU messages to `base_footprint`.
+9. `src/mini_bot_description/urdf/mini_bot.urdf.xacro` — added symmetric low-friction `front_caster_link` (`x = +0.09`) so the chassis sits level (`pitch = 0.00°` instead of tipping `21.3°` nose-down into the floor).
+10. `src/mini_bot_nav/config/nav2_params.yaml` & `src/mini_bot_slam/config/slam_toolbox_online_async.yaml` — lowered `controller_frequency` to `10.0` Hz, raised `transform_tolerance` / `transform_timeout` to `0.5` s, and set `transform_publish_period` to `0.05` s (20 Hz).
+11. `scripts/validate_workspace.py` — ignored `build/`, `install/`, `log/`, `bags/`, `fault_bags/`, `metrics_output/`, and `semantic_map.json`; updated expected URDF frames/joints for `front_caster_link`/`front_caster_joint` and allowed `slam_toolbox` `TF_REMAPPINGS + [...]`.
+
+### Sample bags & metrics paths (local, gitignored)
+
+- `~/semantic_amr_ws/bags/sim_semantic_nav_run/` → `~/semantic_amr_ws/metrics_output/sim_semantic_nav/{per_run.csv,summary.csv,summary.md}`
+- `~/semantic_amr_ws/bags/bt_recovery_box_run/` → `~/semantic_amr_ws/metrics_output/bt_recovery_box/{per_run.csv,summary.csv,summary.md}`
+- `~/semantic_amr_ws/fault_bags/fault_20261223_200312/` → `~/semantic_amr_ws/metrics_output/scan_timeout/{per_run.csv,summary.csv,summary.md}`
+- `~/semantic_amr_ws/semantic_map.json`
+
+### Remaining hardware-only steps
+
+- Flash, wire, and calibrate ESP32 micro-ROS firmware (`firmware/esp32_micro_ros/main.cpp` `TODO(hw)` items: encoder sign, deadband, PI gains, MPU6050 offsets, Wi-Fi/UDP agent IP, `2112` counts/rev, `0.21` m track width).
+- Connect physical 2D LiDAR and camera, launch `ros2 launch mini_bot_bringup real.launch.py micro_ros_agent:=true micro_ros_transport:=udp4`.
+- Install `ultralytics` + `yolov8n.pt` (optional GPU/host) to switch `semantic_mapper` from `mock` to `yolov8`.
+- Add `/ground_truth/odom` (`libgazebo_ros_p3d.so`) and run full multi-trial Experiments 1–3 for `docs/PAPER_OUTLINE.md`.

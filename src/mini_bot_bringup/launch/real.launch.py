@@ -191,7 +191,10 @@ def generate_launch_description() -> LaunchDescription:
             ),
             {'use_sim_time': False},
         ],
-        remappings=TF_REMAPPINGS,
+        remappings=TF_REMAPPINGS + [
+            ('/map', '/bot_1/map'),
+            ('/map_metadata', '/bot_1/map_metadata'),
+        ],
         condition=IfCondition(slam),
     )
 

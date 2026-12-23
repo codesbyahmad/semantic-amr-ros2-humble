@@ -182,7 +182,7 @@ public:
     fault_active_ = false;
     last_state_.clear();
     last_bag_trigger_valid_ = false;
-    activation_time_ = SteadyTime::now();
+    activation_time_ = std::chrono::steady_clock::now();
     RCLCPP_INFO(
       get_logger(),
       "fault_monitor ACTIVE: watching '%s' (timeout %.2fs) and '%s' (timeout %.2fs)",
@@ -217,14 +217,14 @@ private:
   // ----------------------------------------------------------- subscriptions
   void on_scan()
   {
-    last_scan_ = SteadyTime::now();
+    last_scan_ = std::chrono::steady_clock::now();
     scan_seen_ = true;
     ++scan_count_;
   }
 
   void on_odom()
   {
-    last_odom_ = SteadyTime::now();
+    last_odom_ = std::chrono::steady_clock::now();
     odom_seen_ = true;
     ++odom_count_;
   }
@@ -235,7 +235,7 @@ private:
     if (!active_) {
       return;
     }
-    const SteadyTime now = SteadyTime::now();
+    const SteadyTime now = std::chrono::steady_clock::now();
     if (seconds_between(activation_time_, now) < startup_grace_sec_) {
       return;  // allow DDS discovery and first sensor messages to arrive
     }
@@ -293,7 +293,7 @@ private:
     if (!auto_bag_record_) {
       return false;
     }
-    const SteadyTime now = SteadyTime::now();
+    const SteadyTime now = std::chrono::steady_clock::now();
     if (last_bag_trigger_valid_ &&
       seconds_between(last_bag_trigger_, now) < bag_min_interval_sec_)
     {

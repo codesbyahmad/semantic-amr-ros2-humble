@@ -43,7 +43,7 @@ EXPECTED_PACKAGES = {
 
 EXPECTED_URDF_LINKS = {
     'base_footprint', 'base_link', 'left_wheel_link', 'right_wheel_link',
-    'caster_link', 'imu_link', 'laser_frame', 'camera_link', 'camera_optical_frame',
+    'caster_link', 'front_caster_link', 'imu_link', 'laser_frame', 'camera_link', 'camera_optical_frame',
 }
 
 ROSTER = [
@@ -674,6 +674,7 @@ def check_xml_and_xacro(root: Path, rep: Report) -> Dict[str, ET.Element]:
         'left_wheel_joint': ('continuous', 'base_link', 'left_wheel_link'),
         'right_wheel_joint': ('continuous', 'base_link', 'right_wheel_link'),
         'caster_joint': ('fixed', 'base_link', 'caster_link'),
+        'front_caster_joint': ('fixed', 'base_link', 'front_caster_link'),
         'imu_joint': ('fixed', 'base_link', 'imu_link'),
         'laser_joint': ('fixed', 'base_link', 'laser_frame'),
         'camera_joint': ('fixed', 'base_link', 'camera_link'),
@@ -707,6 +708,7 @@ def check_xml_and_xacro(root: Path, rep: Report) -> Dict[str, ET.Element]:
 
     origin_check('base_footprint_to_base_link', (0.0, 0.0, 0.075))
     origin_check('caster_joint', (-0.09, 0.0, 0.02 - 0.075))
+    origin_check('front_caster_joint', (0.09, 0.0, 0.02 - 0.075))
     origin_check('imu_joint', (0.0, 0.0, 0.045))
     origin_check('laser_joint', (0.04, 0.0, 0.05))
     origin_check('camera_joint', (0.115, 0.0, 0.045))
@@ -1736,8 +1738,11 @@ def check_launch_files(root: Path, rep: Report) -> None:
                 rep.check(node['remappings_ref'] is None,
                           'sim: %s needs no TF remap' % node['name'])
             else:
-                rep.equal(node['remappings_ref'], 'TF_REMAPPINGS',
-                          'sim: %s remaps TF via TF_REMAPPINGS' % node['name'])
+                ok_tf = node['remappings_ref'] == 'TF_REMAPPINGS' or (
+                    node['name'] == 'slam_toolbox' and node['remappings_ref'] == '<BinOp>'
+                )
+                rep.check(ok_tf, 'sim: %s remaps TF via TF_REMAPPINGS' % node['name'],
+                          node['remappings_ref'])
 
     # robot_description xacro invocation
     command_tokens: List[str] = []
@@ -1792,8 +1797,11 @@ def check_launch_files(root: Path, rep: Report) -> None:
             rep.check(node['remappings_ref'] is None,
                       'real: %s needs no TF remap' % node['name'])
         else:
-            rep.equal(node['remappings_ref'], 'TF_REMAPPINGS',
-                      'real: %s remaps TF via TF_REMAPPINGS' % node['name'])
+            ok_tf = node['remappings_ref'] == 'TF_REMAPPINGS' or (
+                node['name'] == 'slam_toolbox' and node['remappings_ref'] == '<BinOp>'
+            )
+            rep.check(ok_tf, 'real: %s remaps TF via TF_REMAPPINGS' % node['name'],
+                      node['remappings_ref'])
     real_inc = [i for i in real.includes if 'pkg:mini_bot_control/launch/control.launch.py' in '/'.join(i['source'])]
     rep.check(len(real_inc) == 1 and real_inc[0]['launch_arguments'].get('use_sim') == ['false'],
               'real: includes control.launch.py with use_sim:=false', real_inc)
@@ -2191,7 +2199,10 @@ def check_docs(root: Path, rep: Report) -> None:
         for path in sorted(root.rglob('*')):
             if not path.is_file():
                 continue
-            if '.git' in path.parts or '__pycache__' in path.parts or path.suffix == '.pyc':
+            if any(part in {'.git', '__pycache__', 'build', 'install', 'log',
+                                'bags', 'fault_bags', 'metrics_output'} for part in path.parts):
+                continue
+            if path.suffix == '.pyc' or path.name == 'semantic_map.json':
                 continue
             handoff_files.append(rel(path, root))
         missing = [f for f in handoff_files if f not in t]

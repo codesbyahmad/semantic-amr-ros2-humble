@@ -118,8 +118,17 @@ def generate_launch_description() -> LaunchDescription:
     gazebo_share = FindPackageShare('gazebo_ros')
 
     # Robot description (use_sim:=true adds ros2_control + Gazebo plugins).
+    # Strip XML comments from xacro output to work around Humble's
+    # gazebo_ros2_control passing robot_description through rcl_parse_arguments
+    # (punctuation like ';', ',' or ':=' in comments triggers arguments.c:343).
+    _strip_comments_py = (
+        "import re, subprocess, sys; "
+        "xml = subprocess.check_output(sys.argv[1:], text=True); "
+        "sys.stdout.write(re.sub(r'<!--.*?-->', '', xml, flags=re.S))"
+    )
     robot_description = ParameterValue(
         Command([
+            FindExecutable(name='python3'), ' -c ', '"', _strip_comments_py, '" ',
             FindExecutable(name='xacro'), ' ',
             PathJoinSubstitution([description_share, 'urdf', 'mini_bot.urdf.xacro']),
             ' use_sim:=true controllers_yaml:=',
@@ -196,7 +205,10 @@ def generate_launch_description() -> LaunchDescription:
             ),
             {'use_sim_time': True},
         ],
-        remappings=TF_REMAPPINGS,
+        remappings=TF_REMAPPINGS + [
+            ('/map', '/bot_1/map'),
+            ('/map_metadata', '/bot_1/map_metadata'),
+        ],
         condition=IfCondition(slam),
     )
 
