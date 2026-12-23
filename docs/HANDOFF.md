@@ -45,6 +45,17 @@ Every file currently tracked/committed in the repository (56 files):
 | File | Purpose |
 |---|---|
 | `scripts/setup_workspace.sh` | One-command isolated Ubuntu 22.04 + CycloneDDS dependency installer & colcon builder. |
+| `scripts/env_shortcuts.sh` | Sourceable quick-mode launchers (`amr_env`, `sim_up`, `gz_sim`, `sim_headless`, `rviz_up`, `go_to`, `sim_kill`, `ws_build`, `open_cad`, `amr_help`). |
+| `scripts/sim_up.sh` | Standalone wrapper for `env_shortcuts.sh sim_up`. |
+| `scripts/gz_sim.sh` | Standalone wrapper for `env_shortcuts.sh gz_sim`. |
+| `scripts/sim_headless.sh` | Standalone wrapper for `env_shortcuts.sh sim_headless`. |
+| `scripts/rviz_up.sh` | Standalone wrapper for `env_shortcuts.sh rviz_up`. |
+| `scripts/go_to.sh` | Standalone wrapper for `env_shortcuts.sh go_to`. |
+| `scripts/sim_kill.sh` | Standalone wrapper for `env_shortcuts.sh sim_kill`. |
+| `scripts/ws_build.sh` | Standalone wrapper for `env_shortcuts.sh ws_build`. |
+| `scripts/open_cad.sh` | Standalone wrapper for `env_shortcuts.sh open_cad`. |
+| `scripts/windows_shortcuts.ps1` | Windows PowerShell quick-mode helpers (`open_cad`, `open_proposal`, `open_repo`, `sync_repo`, `vm_ssh`, `vm_cmd`, and SSH-backed ROS 2 shortcuts). |
+| `scripts/open_cad.bat` | Double-click Windows FreeCAD launcher for `cad\mini_bot_assembly.FCStd`. |
 | `scripts/extract_metrics.py` | Standard-library-only bag/CSV metrics extractor for `sim_to_real`, `fault_ablation`, `embedded_profile`; writes `per_run.csv`, `summary.csv`, `summary.md`. |
 | `scripts/validate_workspace.py` | Static validator (PyYAML + stdlib): layout, package.xml/CMake/setup.py, XML/Xacro geometry, YAML contract, Python AST (3.10), BT vs. Nav2 plugins, firmware API/constants, launch topology/conditions/remaps, metrics script hygiene, documentation contract. |
 

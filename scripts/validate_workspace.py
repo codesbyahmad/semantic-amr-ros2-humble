@@ -2200,7 +2200,7 @@ def check_docs(root: Path, rep: Report) -> None:
             if not path.is_file():
                 continue
             if any(part in {'.git', '__pycache__', 'build', 'install', 'log',
-                                'bags', 'fault_bags', 'metrics_output', 'cad'} for part in path.parts):
+                                'bags', 'fault_bags', 'metrics_output', 'cad', 'dist'} for part in path.parts):
                 continue
             if path.suffix == '.pyc' or path.name == 'semantic_map.json':
                 continue

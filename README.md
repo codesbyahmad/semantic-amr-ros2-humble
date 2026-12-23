@@ -37,9 +37,9 @@ on an ESP32 micro-ROS robot:
 
 ## Downloads & Proposal PDF
 
-- **Latest Release (`v1.0.0`) — Full Setup Archive:**
-  [GitHub Release v1.0.0](https://github.com/codesbyahmad/semantic-amr-ros2-humble/releases/tag/v1.0.0)
-  (includes `semantic-amr-ros2-humble-v1.0.0.tar.gz`, SHA-256 checksum, and `PROPOSAL.pdf`)
+- **Latest Release (`v1.0.1`) — Full Setup Archive:**
+  [GitHub Release v1.0.1](https://github.com/codesbyahmad/semantic-amr-ros2-humble/releases/tag/v1.0.1)
+  (includes `semantic-amr-ros2-humble-v1.0.1.tar.gz`, SHA-256 checksum, and `PROPOSAL.pdf`)
 - **FYP Proposal (PDF):** [docs/PROPOSAL.pdf](docs/PROPOSAL.pdf) *(7-page formatted PDF with embedded 3-tier CAD renders, architecture diagram, PKR BOM, risk matrix, timeline, and verified status)*
 - **Step-by-step Setup Guide:** [SETUP.md](SETUP.md)
 - **CAD Manifest & Renders:** [cad/CAD_MANIFEST.md](cad/CAD_MANIFEST.md)
@@ -91,6 +91,10 @@ semantic-amr-ros2-humble/
 │   └── esp32_micro_ros/       ← ESP32 micro-ROS firmware stub (main.cpp + README.md)
 ├── scripts/
 │   ├── setup_workspace.sh     ← one-command isolated Ubuntu 22.04 + CycloneDDS installer/builder
+│   ├── env_shortcuts.sh       ← sourceable quick-mode launchers (sim_up, gz_sim, rviz_up, go_to, ...)
+│   ├── {sim_up,gz_sim,sim_headless,rviz_up,go_to,sim_kill,ws_build,open_cad}.sh ← standalone wrappers
+│   ├── windows_shortcuts.ps1  ← PowerShell quick-mode helpers (FreeCAD, PDF, repo, VM SSH shortcuts)
+│   ├── open_cad.bat           ← double-click Windows FreeCAD launcher
 │   ├── extract_metrics.py     ← stdlib-only bag/CSV → paper metrics tables
 │   └── validate_workspace.py  ← static validation (XML/Xacro/YAML/AST/topology/docs)
 └── src/                       ← 8 ROS 2 packages
@@ -136,7 +140,7 @@ Driven joints: `left_wheel_joint`, `right_wheel_joint` (radius 0.04 m, separatio
 
 ```bash
 mkdir -p ~/semantic_amr_ws
-tar -xzf semantic-amr-ros2-humble-v1.0.0.tar.gz -C ~/semantic_amr_ws
+tar -xzf semantic-amr-ros2-humble-v1.0.1.tar.gz -C ~/semantic_amr_ws
 cd ~/semantic_amr_ws
 ./scripts/setup_workspace.sh
 ```
@@ -173,6 +177,37 @@ ros2 action send_goal /bot_1/resolve_semantic_goal \
   "{query: 'go to the bottle', label: 'bottle', min_confidence: 0.3, nearest_to_robot: true}" \
   --feedback
 ```
+
+## Quick-Mode Shortcuts & One-Command Launchers
+
+Source once per shell (or add to `~/.bashrc` on Ubuntu):
+
+```bash
+echo 'source ~/semantic_amr_ws/scripts/env_shortcuts.sh' >> ~/.bashrc
+source ~/.bashrc
+```
+
+Every launcher automatically unsets `AMENT_PREFIX_PATH`, `CMAKE_PREFIX_PATH`,
+`COLCON_PREFIX_PATH`, and `PYTHONPATH`, sources `/opt/ros/humble/setup.bash` +
+`install/setup.bash`, and exports `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`.
+Standalone wrappers (`./scripts/<name>.sh`) also work without modifying `~/.bashrc`.
+
+| Shortcut | Ubuntu (`source scripts/env_shortcuts.sh` or `./scripts/<name>.sh`) | Windows (`scripts\windows_shortcuts.ps1`) | What it does |
+|---|---|---|---|
+| `sim_up` | `sim_up [args]` | `sim_up [args]` *(via VM)* | Full stack: Gazebo GUI + RViz2 + SLAM + Nav2 + perception + `fault_monitor` |
+| `gz_sim` | `gz_sim [args]` | `gz_sim [args]` *(via VM)* | Gazebo Classic GUI + robot spawn + `ros2_control` only |
+| `sim_headless` | `sim_headless [args]` | `sim_headless [args]` *(via VM)* | Full stack headless (`gui:=false rviz:=false`, lower CPU) |
+| `rviz_up` | `rviz_up [real]` | `rviz_up [real]` *(via VM)* | RViz2 with `view_bot.rviz` & `/bot_1` TF remaps (`real` sets `use_sim_time:=false`) |
+| `go_to` | `go_to "bottle" [conf]` | `go_to "bottle" [conf]` *(via VM)* | Sends `ResolveSemanticGoal` (default `min_confidence: 0.3`, `--feedback`) |
+| `sim_kill` | `sim_kill` | `sim_kill` *(via VM)* | Cleanly terminates stray Gazebo, RViz2, Nav2, SLAM & ROS 2 processes + daemon |
+| `ws_build` | `ws_build [pkg...]` | `ws_build [pkg...]` *(via VM)* | Isolated `colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release` |
+| `open_cad` | `open_cad [file]` | `open_cad [file]` or `scripts\open_cad.bat` | Opens `cad/mini_bot_assembly.FCStd` (or latest `.FCStd`) in FreeCAD |
+| `amr_env` | `amr_env` | — | Resets env vars, sources Humble + workspace, sets CycloneDDS |
+| `open_proposal` / `open_repo` | — | `open_proposal` / `open_repo` | Opens `docs\PROPOSAL.pdf` or repo folder in Explorer |
+| `vm_ssh` / `vm_cmd` / `sync_repo` | — | `vm_ssh`, `vm_cmd "<sh>"`, `sync_repo [-IncludeVm]` | SSH/command helper for Ubuntu VM (set `$env:SEMANTIC_AMR_VM = "user@<vm-ip>"`) |
+
+PowerShell tip: dot-source `. .\scripts\windows_shortcuts.ps1` once per terminal (or run
+`.\scripts\windows_shortcuts.ps1 open_cad` directly). Run `amr_help` to print this table anytime.
 
 ## Metrics & validation
 
