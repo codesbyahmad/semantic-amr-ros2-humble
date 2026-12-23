@@ -707,8 +707,8 @@ def check_xml_and_xacro(root: Path, rep: Report) -> Dict[str, ET.Element]:
             rep.check(_vec_close(j['rpy'], rpy), 'URDF %s origin rpy = %s' % (jname, rpy), j['rpy'])
 
     origin_check('base_footprint_to_base_link', (0.0, 0.0, 0.075))
-    origin_check('caster_joint', (-0.070, 0.0, 0.02 - 0.075))
-    origin_check('front_caster_joint', (0.070, 0.0, 0.02 - 0.075))
+    origin_check('caster_joint', (-0.070, 0.0, 0.006 - 0.075))
+    origin_check('front_caster_joint', (0.070, 0.0, 0.006 - 0.075))
     origin_check('imu_joint', (0.0, 0.0, 0.045))
     origin_check('laser_joint', (0.015, 0.0, 0.091))
     origin_check('camera_joint', (0.079, 0.0, 0.043))

@@ -22,7 +22,7 @@
   <xacro:property name="base_link_z" value="0.075"/>
   <xacro:property name="wheel_z_offset" value="${wheel_radius - base_link_z}"/>
 
-  <xacro:property name="caster_radius" value="0.02"/>
+  <xacro:property name="caster_radius" value="0.006"/>
   <xacro:property name="caster_x_offset" value="-0.070"/>
   <xacro:property name="caster_z_offset" value="${caster_radius - base_link_z}"/>
 

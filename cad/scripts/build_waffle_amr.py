@@ -43,7 +43,7 @@ WHEEL_R = 40.0
 WHEEL_W = 25.0
 WHEEL_Y = 105.0          # Track width = 210.0 mm (0.21 m)
 
-CASTER_R = 20.0
+CASTER_R = 6.0           # 12 mm low-profile chrome ball transfer
 CASTER_X = 70.0          # Front (+70) and rear (-70), inside 180 mm plates
 
 PLATE_L = 180.0          # X: -90..+90
@@ -248,16 +248,19 @@ def make_dc_motor_assembly(side=1):
     return gearbox.fuse(body).fuse(enc).fuse(shaft).fuse(br_h).fuse(br_v).removeSplitter()
 
 def make_caster_ball():
-    """Ball caster sphere centered at (0,0,0), R=20 mm -> bottom strictly at Z=-20 mm (world 0.0)."""
+    """Compact 12 mm steel ball transfer sphere centered at (0,0,0), bottom strictly at Z=-6 mm (world 0.0)."""
     return Part.makeSphere(CASTER_R, V(0, 0, 0))
 
 def make_caster_housing():
-    """Upper cup & mounting pedestal connecting caster (center Z=20) flush to lower plate (Z=53)."""
-    flange = cyl_z(18.0, 4.0, 0.0, 0.0, Z_LOWER_BOT - 4.0)      # Z=49..53
-    neck = cyl_z(13.0, 12.0, 0.0, 0.0, 37.0)                    # Z=37..49 (top of ball Z=40 embeds cleanly)
-    # 4 tiny bolt ears
-    cup = flange.fuse(neck)
-    return cup.removeSplitter()
+    """Compact recessed ball-transfer unit: tapered steel cup tucked flat against plate_lower (Z=53 mm)."""
+    top_flange = cyl_z(14.0, 3.0, 0.0, 0.0, Z_LOWER_BOT - 3.0)       # Z=50..53 flush under plate_lower
+    taper = Part.makeCone(8.5, 11.8, 36.5, V(0, 0, 13.5), V(0, 0, 1)) # Z=13.5..50.0 sleek tapered body
+    cup = cyl_z(9.6, 9.5, 0.0, 0.0, 4.0)                              # Z=4.0..13.5 ball cup
+    lip = cyl_z(11.6, 2.0, 0.0, 0.0, 4.0)                             # Z=4.0..6.0 rolled flange lip
+    housing = top_flange.fuse(taper).fuse(cup).fuse(lip)
+    # Recessed spherical socket (0.3 mm radial clearance around 12 mm ball at Z=6.0 mm)
+    socket = Part.makeSphere(CASTER_R + 0.3, V(0, 0, CASTER_R))
+    return housing.cut(socket).removeSplitter()
 
 def make_battery_pack():
     """3S 18650 Li-ion pack (3 wrapped cylindrical cells + heat-shrink band)."""
@@ -718,6 +721,14 @@ def main():
         vol = round(obj1.common(obj2).Volume, 3)
         if vol > 1.0:
             overlaps[pname] = vol
+    # Verify recessed caster balls have zero overlap with their cups
+    for label, ball, cup in [
+        ("rear_caster_ball_vs_housing", rear_caster_ball_w, rear_caster_h_w),
+        ("front_caster_ball_vs_housing", front_caster_ball_w, front_caster_h_w),
+    ]:
+        vol = round(ball.common(cup).Volume, 3)
+        if vol > 0.1:
+            overlaps[label] = vol
 
     overall_bbox = Part.makeCompound([s for _, s, _, _ in asm_items]).BoundBox
     report = {
@@ -757,7 +768,7 @@ Generated in one pass with FreeCAD `{report['freecad_version']}` (`build_waffle_
   - Middle plate: `Z = 97.0..101.0 mm`
   - Upper plate: `Z = 137.0..141.0 mm`
 - **Wheel track / radius:** `0.210 m` (`Y = ±0.105 m`), `R = 0.040 m`, width `0.025 m`
-- **Casters (×2 symmetric):** `R = 0.020 m` at `X = ±0.070 m`, bottom flush at `Z = 0.000 m`
+- **Casters (×2 symmetric):** low-profile recessed ball transfers (`Ø12 mm`, `R = 0.006 m`) in flanged steel cups with slim drop stems tucked flat against `plate_lower` (`Z = 53 mm`) at `X = ±0.070 m`, bottom tangent flush at `Z = 0.000 m`
 - **Overall bounding box (mm):** `X {report['overall_bbox_mm']['x']}`, `Y {report['overall_bbox_mm']['y']}`, `Z {report['overall_bbox_mm']['z']}`
 - **Standoffs:** 8× brushed-silver M3 hex (`8 mm` AF, 4× 40 mm lower + 4× 36 mm upper) at `(±74, ±72)` mm + 4× M3 socket-cap screws
 
@@ -769,8 +780,8 @@ Generated in one pass with FreeCAD `{report['freecad_version']}` (`build_waffle_
 | `base_link` | `base_footprint` | `(0.000, 0.000, 0.075)` | `(0, 0, 0)` | 1.20 | `base_link_{{plates,metal,battery,pcb_red,pcb_black,led_green,led_red}}.stl` |
 | `left_wheel_link` | `base_link` | `(0.000, 0.105, -0.035)` | `(0, 0, 0)` | 0.08 | `left_wheel.stl`, `left_wheel_hub.stl` |
 | `right_wheel_link` | `base_link` | `(0.000, -0.105, -0.035)` | `(0, 0, 0)` | 0.08 | `right_wheel.stl`, `right_wheel_hub.stl` |
-| `caster_link` | `base_link` | `(-0.070, 0.000, -0.055)` | `(0, 0, 0)` | 0.03 | `caster.stl` |
-| `front_caster_link` | `base_link` | `(0.070, 0.000, -0.055)` | `(0, 0, 0)` | 0.03 | `front_caster.stl` |
+| `caster_link` | `base_link` | `(-0.070, 0.000, -0.069)` | `(0, 0, 0)` | 0.03 | `caster.stl` |
+| `front_caster_link` | `base_link` | `(0.070, 0.000, -0.069)` | `(0, 0, 0)` | 0.03 | `front_caster.stl` |
 | `imu_link` | `base_link` | `(0.000, 0.000, 0.045)` | `(0, 0, 0)` | 0.01 | `imu.stl` |
 | `camera_link` | `base_link` | `(0.079, 0.000, 0.043)` | `(0, 0, 0)` | 0.03 | `camera.stl`, `camera_visor.stl` |
 | `camera_optical_frame` | `camera_link` | `(0.000, 0.000, 0.000)` | `(-pi/2, 0, -pi/2)` | 0.001 | — |

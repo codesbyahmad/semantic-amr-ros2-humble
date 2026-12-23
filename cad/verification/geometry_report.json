@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-23T15:52:48Z",
+  "generated_utc": "2026-12-23T16:50:27Z",
   "freecad_version": "26.3.0",
   "all_solids_valid": true,
   "invalid_solids": [],
@@ -37,10 +37,10 @@
       "points": 7624
     },
     "base_link_metal.stl": {
-      "triangles": 2972,
-      "bytes": 148684,
+      "triangles": 4812,
+      "bytes": 240684,
       "is_solid_mesh": true,
-      "points": 1536
+      "points": 2456
     },
     "base_link_battery.stl": {
       "triangles": 604,
