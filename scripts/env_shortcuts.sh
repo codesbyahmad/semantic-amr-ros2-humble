@@ -65,6 +65,12 @@ amr_env() {
   export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
   export GAZEBO_MODEL_DATABASE_URI=""
 
+  # Ensure Gazebo Classic resolves model://mini_bot_description/meshes/*.stl.
+  local mb_models="${SEMANTIC_AMR_WS}/install/mini_bot_description/share"
+  if [[ -d "$mb_models" && ":${GAZEBO_MODEL_PATH:-}:" != *":${mb_models}:"* ]]; then
+    export GAZEBO_MODEL_PATH="${mb_models}:/usr/share/gazebo-11/models${GAZEBO_MODEL_PATH:+:${GAZEBO_MODEL_PATH}}"
+  fi
+
   # Auto-detect desktop XWayland display when invoked over SSH/tmux.
   if [[ -z "${DISPLAY:-}" && -S /tmp/.X11-unix/X0 ]]; then
     export DISPLAY=:0

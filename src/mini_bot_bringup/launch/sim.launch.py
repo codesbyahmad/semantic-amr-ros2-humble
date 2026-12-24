@@ -33,6 +33,9 @@ Example:
     ros2 launch mini_bot_bringup sim.launch.py gui:=false rviz:=false explore:=true
 """
 
+import os
+
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
@@ -403,12 +406,29 @@ def generate_launch_description() -> LaunchDescription:
         condition=IfCondition(rviz),
     )
 
+    # Ensure Gazebo Classic (gzserver AND gzclient) resolves model://mini_bot_description/meshes/*.stl.
+    # URDF package:// URIs are converted to model:// by sdformat, which searches GAZEBO_MODEL_PATH.
+    description_share_parent = os.path.dirname(
+        get_package_share_directory('mini_bot_description')
+    )
+    existing_model_path = os.environ.get('GAZEBO_MODEL_PATH', '')
+    model_path_parts = [
+        p for p in (
+            description_share_parent,
+            '/usr/share/gazebo-11/models',
+            *existing_model_path.split(os.pathsep),
+        ) if p
+    ]
+    gazebo_model_path = os.pathsep.join(dict.fromkeys(model_path_parts))
+
     return LaunchDescription([
         # Rendering & startup stability guards for Ubuntu 22.04 (GNOME Wayland + Mesa LLVMpipe):
+        # - GAZEBO_MODEL_PATH lets gzserver/gzclient load all mini_bot STL meshes.
         # - GAZEBO_MODEL_DATABASE_URI="" prevents gzclient hanging on the EOL model database.
         # - QT_QPA_PLATFORM=xcb avoids Wayland/XWayland Qt glitches in gzclient and rviz2.
         # - LP_NUM_THREADS=1 prevents Mesa 23.2 swrast_dri.so malloc_consolidate() SIGABRT crashes
         #   in Ogre when LIBGL_ALWAYS_SOFTWARE=1 is active (e.g. VMware VMs).
+        SetEnvironmentVariable('GAZEBO_MODEL_PATH', gazebo_model_path),
         SetEnvironmentVariable('GAZEBO_MODEL_DATABASE_URI', ''),
         SetEnvironmentVariable('QT_QPA_PLATFORM', 'xcb'),
         SetEnvironmentVariable('LP_NUM_THREADS', '1'),

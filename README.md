@@ -41,6 +41,7 @@ on an ESP32 micro-ROS robot:
   [GitHub Release v1.0.3](https://github.com/codesbyahmad/semantic-amr-ros2-humble/releases/tag/v1.0.3)
   (includes `semantic-amr-ros2-humble-v1.0.3.tar.gz`, SHA-256 checksum, and `PROPOSAL.pdf`)
 - **FYP Proposal (PDF):** [docs/PROPOSAL.pdf](docs/PROPOSAL.pdf) *(7-page formatted PDF with embedded 3-tier CAD renders, architecture diagram, PKR BOM, risk matrix, timeline, and verified status)*
+- **Shortcuts Cheat Sheet (PDF):** [docs/SHORTCUTS_CHEATSHEET.pdf](docs/SHORTCUTS_CHEATSHEET.pdf) *(1-page printable desk card: Ubuntu/Windows shortcuts, teleop keypad, semantic goals, topics & troubleshooting)*
 - **Step-by-step Setup Guide:** [SETUP.md](SETUP.md)
 - **CAD Manifest & Renders:** [cad/CAD_MANIFEST.md](cad/CAD_MANIFEST.md)
 
@@ -83,6 +84,7 @@ semantic-amr-ros2-humble/
 ├── cad/                       ← FreeCAD 26.3 3-tier waffle-plate CAD, STEP, STLs, renders, CAD_MANIFEST.md
 ├── docs/
 │   ├── PROPOSAL.pdf           ← formatted 7-page FYP Proposal PDF (with CAD renders)
+│   ├── SHORTCUTS_CHEATSHEET.pdf ← 1-page printable Quick-Mode Shortcuts & driving desk card
 │   ├── PROPOSAL.md            ← FYP proposal source
 │   ├── PAPER_OUTLINE.md       ← IEEE two-column conference paper outline (LaTeX-ready)
 │   ├── TEAM_ROLES.md          ← ownership matrix + Git branch conventions

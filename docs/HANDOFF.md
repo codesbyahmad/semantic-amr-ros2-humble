@@ -30,6 +30,7 @@ Every file currently tracked/committed in the repository (56 files):
 | File | Purpose |
 |---|---|
 | `docs/PROPOSAL.pdf` | Formatted 7-page FYP proposal PDF with embedded 3-tier CAD renders & verified status. |
+| `docs/SHORTCUTS_CHEATSHEET.pdf` | 1-page printable quick-mode shortcuts, teleop keypad, topics & troubleshooting desk card. |
 | `docs/PROPOSAL.md` | FYP proposal: title, roster, abstract, problem statement, objectives, scope, architecture diagram, methodology, hardware BOM & budget (PKR), risk mitigation, 20–24 week timeline. |
 | `docs/PAPER_OUTLINE.md` | IEEE two-column conference paper outline (LaTeX-ready) with Experiments 1–3 (sim-to-real parity, fault-recovery ablation, embedded Wi-Fi DDS profiling), tables/figures, reproducibility checklist. |
 | `docs/TEAM_ROLES.md` | Module ownership table for all three members, shared contract rules, Git branch conventions (`main`, `feat/sim`, `feat/perception`, `feat/firmware`). |
