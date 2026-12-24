@@ -28,6 +28,7 @@ from launch.actions import (
     DeclareLaunchArgument,
     ExecuteProcess,
     IncludeLaunchDescription,
+    SetEnvironmentVariable,
 )
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -379,6 +380,8 @@ def generate_launch_description() -> LaunchDescription:
     )
 
     return LaunchDescription([
+        SetEnvironmentVariable('QT_QPA_PLATFORM', 'xcb'),
+        SetEnvironmentVariable('LP_NUM_THREADS', '1'),
         declare_rviz,
         declare_slam,
         declare_perception,

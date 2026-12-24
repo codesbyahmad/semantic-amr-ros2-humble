@@ -34,7 +34,11 @@ Example:
 """
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import (
+    DeclareLaunchArgument,
+    IncludeLaunchDescription,
+    SetEnvironmentVariable,
+)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import (
@@ -400,6 +404,14 @@ def generate_launch_description() -> LaunchDescription:
     )
 
     return LaunchDescription([
+        # Rendering & startup stability guards for Ubuntu 22.04 (GNOME Wayland + Mesa LLVMpipe):
+        # - GAZEBO_MODEL_DATABASE_URI="" prevents gzclient hanging on the EOL model database.
+        # - QT_QPA_PLATFORM=xcb avoids Wayland/XWayland Qt glitches in gzclient and rviz2.
+        # - LP_NUM_THREADS=1 prevents Mesa 23.2 swrast_dri.so malloc_consolidate() SIGABRT crashes
+        #   in Ogre when LIBGL_ALWAYS_SOFTWARE=1 is active (e.g. VMware VMs).
+        SetEnvironmentVariable('GAZEBO_MODEL_DATABASE_URI', ''),
+        SetEnvironmentVariable('QT_QPA_PLATFORM', 'xcb'),
+        SetEnvironmentVariable('LP_NUM_THREADS', '1'),
         declare_gui,
         declare_rviz,
         declare_slam,

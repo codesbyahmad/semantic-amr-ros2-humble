@@ -57,6 +57,26 @@ amr_env() {
   source /opt/ros/humble/setup.bash
   export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 
+  # Graphics & Gazebo stability guards (Ubuntu 22.04 Wayland + Mesa 23.2 LLVMpipe):
+  # - LP_NUM_THREADS=1 avoids swrast_dri.so malloc_consolidate() SIGABRT crashes in RViz2/Ogre.
+  # - QT_QPA_PLATFORM=xcb forces X11/XWayland for gzclient and rviz2.
+  # - GAZEBO_MODEL_DATABASE_URI="" prevents gzclient hanging on the EOL model database.
+  export LP_NUM_THREADS="${LP_NUM_THREADS:-1}"
+  export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+  export GAZEBO_MODEL_DATABASE_URI=""
+
+  # Auto-detect desktop XWayland display when invoked over SSH/tmux.
+  if [[ -z "${DISPLAY:-}" && -S /tmp/.X11-unix/X0 ]]; then
+    export DISPLAY=:0
+  fi
+  if [[ -z "${XAUTHORITY:-}" ]]; then
+    local xauth_file
+    xauth_file="$(ls -1 "/run/user/$(id -u)"/.mutter-Xwaylandauth* 2>/dev/null | head -n 1 || true)"
+    if [[ -n "$xauth_file" ]]; then
+      export XAUTHORITY="$xauth_file"
+    fi
+  fi
+
   if [[ "$mode" != "base" && -f "${SEMANTIC_AMR_WS}/install/setup.bash" ]]; then
     # shellcheck disable=SC1091
     source "${SEMANTIC_AMR_WS}/install/setup.bash"
@@ -73,6 +93,9 @@ sim_up() {
   (
     set -e
     amr_env
+    if pgrep -x gzserver >/dev/null 2>&1; then
+      echo "WARNING: gzserver is already running. Run 'sim_kill' first if Gazebo fails to open." >&2
+    fi
     cd "${SEMANTIC_AMR_WS}"
     exec ros2 launch mini_bot_bringup sim.launch.py \
       gui:=true rviz:=true slam:=true perception:=true nav2:=true "$@"
@@ -84,6 +107,9 @@ gz_sim() {
   (
     set -e
     amr_env
+    if pgrep -x gzserver >/dev/null 2>&1; then
+      echo "WARNING: gzserver is already running. Run 'sim_kill' first if Gazebo fails to open." >&2
+    fi
     cd "${SEMANTIC_AMR_WS}"
     exec ros2 launch mini_bot_bringup sim.launch.py \
       gui:=true rviz:=false slam:=false perception:=false nav2:=false "$@"
