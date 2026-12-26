@@ -52,7 +52,7 @@ import struct
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 EXPERIMENTS = ('sim_to_real', 'fault_ablation', 'embedded_profile')
 

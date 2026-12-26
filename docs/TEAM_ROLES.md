@@ -2,7 +2,7 @@
 
 **Project:** `semantic-amr-ros2-humble` — A Fault-Tolerant, Sim-to-Real Semantic SLAM and
 Navigation Stack on ROS 2 Humble
-**Program:** BS Robotics & Artificial Intelligence (BSRAI), Section C, The University of Lahore (UOL)
+**Program:** BS Robotics & Artificial Intelligence (BSRAI), 5th Semester, Section B, The University of Lahore (UOL)
 
 ## Team Roster
 

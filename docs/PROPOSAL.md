@@ -12,8 +12,8 @@
 | 2 | Ahetsam Umer | 70177744 | Perception (YOLOv8), Semantic Mapping & Benchmarking |
 | 3 | Wassam Zaid | 70177917 | Embedded micro-ROS (ESP32), Sensors & Hardware Bringup |
 
-**Program:** BS Robotics & Artificial Intelligence (BSRAI)
-**Section:** Section C
+**Program:** BS Robotics & Artificial Intelligence (BSRAI), 5th Semester
+**Section:** Section B
 **Department / University:** The University of Lahore (UOL)
 
 ---
@@ -55,6 +55,15 @@ student-level solutions typically address only one of these:
 4. **Embedded resource constraints** — offloading SLAM, Nav2 and YOLOv8 to a laptop while the
    ESP32 only handles low-level control over Wi-Fi DDS/micro-ROS introduces latency and
    jitter that must be measured, not assumed.
+
+## Gap Analysis
+
+| Capability | Typical Student ROS 2 Stack | Commercial / Heavy AMR | `semantic-amr-ros2-humble` (Ours) |
+|---|---|---|---|
+| **Semantic Goal Grounding** | Geometric $(x,y)$ goals only | Proprietary cloud VLM stack | Local YOLOv8 + `CameraInfo`/TF projection → `SemanticMap` + `ResolveSemanticGoal` action |
+| **Fault Tolerance** | Silent Nav2 hang on sensor drop | Expensive redundant PLC/IMU | `rclcpp_lifecycle` `fault_monitor` + custom BehaviorTree.CPP recovery + bounded `rosbag2` capture |
+| **Sim-to-Real Contract** | Divergent Gazebo vs. hardware topics | Custom middleware abstraction | Identical `/bot_1` namespace, TF tree & `ros2_control` contract across Gazebo Classic 11 and ESP32 micro-ROS |
+| **Embedded Profiling** | Unmeasured Wi-Fi latency | Onboard Jetson Orin ($>150\text{k}$ PKR) | Measured ESP32 micro-ROS UDP/Serial DDS offload latency, CPU & RAM via `extract_metrics.py` |
 
 ## Objectives
 

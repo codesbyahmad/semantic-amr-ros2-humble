@@ -3,7 +3,7 @@
 **Title:** A Fault-Tolerant, Sim-to-Real Semantic SLAM and Navigation Stack on ROS 2 Humble
 
 **Authors:** Ahmad Sheraz (70177829), Ahetsam Umer (70177744), Wassam Zaid (70177917) —
-BS Robotics & Artificial Intelligence (BSRAI), Section C, The University of Lahore (UOL).
+BS Robotics & Artificial Intelligence (BSRAI), 5th Semester, Section B, The University of Lahore (UOL).
 
 **Target format:** IEEE conference paper, **two-column** (`\documentclass[conference]{IEEEtran}`),
 6–8 pages including references. The LaTeX skeleton below is ready to copy into `paper/main.tex`;
@@ -27,7 +27,7 @@ section contents are outlined, and the three experiments map 1:1 onto tables pro
 
 \author{
   \IEEEauthorblockN{Ahmad Sheraz (70177829), Ahetsam Umer (70177744), Wassam Zaid (70177917)}
-  \IEEEauthorblockA{BS Robotics \& Artificial Intelligence (BSRAI), Section C\\
+  \IEEEauthorblockA{BS Robotics \& Artificial Intelligence (BSRAI), 5th Sem, Section B\\
     The University of Lahore (UOL)}
 }
 

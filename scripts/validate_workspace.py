@@ -2123,7 +2123,7 @@ def check_docs(root: Path, rep: Report) -> None:
     roster = []
     for name, sap in ROSTER:
         roster.extend([name, sap])
-    roster.extend(['BSRAI', 'Section C', 'University of Lahore'])
+    roster.extend(['BSRAI', 'Section B', 'University of Lahore'])
 
     if 'README.md' in texts:
         t = texts['README.md']

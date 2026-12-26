@@ -53,7 +53,7 @@ on an ESP32 micro-ROS robot:
 | Ahetsam Umer | 70177744 | Perception (YOLOv8), Semantic Mapping & Benchmarking |
 | Wassam Zaid | 70177917 | Embedded micro-ROS (ESP32), Sensors & Hardware Bringup |
 
-**Program:** BS Robotics & Artificial Intelligence (BSRAI), Section C,
+**Program:** BS Robotics & Artificial Intelligence (BSRAI), 5th Semester, Section B,
 The University of Lahore (UOL).
 
 ## Target platform

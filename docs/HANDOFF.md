@@ -4,7 +4,7 @@ Single-source handoff document for the FYP workspace
 **"A Fault-Tolerant, Sim-to-Real Semantic SLAM and Navigation Stack on ROS 2 Humble"**.
 
 - **Team:** Ahmad Sheraz (70177829, Group Leader), Ahetsam Umer (70177744),
-  Wassam Zaid (70177917) — BSRAI, Section C, The University of Lahore (UOL).
+  Wassam Zaid (70177917) — BSRAI 5th Sem, Section B, The University of Lahore (UOL).
 - **Target:** Ubuntu 22.04 LTS + ROS 2 Humble + Gazebo Classic 11.
 - **Remote:** `origin` → `https://github.com/codesbyahmad/semantic-amr-ros2-humble.git` (branch `main`).
 - **Status:** built and verified in live simulation on **Ubuntu 22.04.5 LTS + ROS 2 Humble +
